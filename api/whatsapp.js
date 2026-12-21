@@ -5,10 +5,57 @@ export default async function handler(req, res) {
 
   try {
     const body = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
-    const { phoneNumberId, accessToken, to, message, templateName, languageCode = "es" } = body;
+    const { action = "send", phoneNumberId, accessToken, to, message, templateName, languageCode = "es", bridgeUrl, bridgeApiKey, instanceName } = body;
 
+    // Modo Puente QR (Evolution API / WAHA) para obtener QR real de vinculación
+    if (action === "qr" && bridgeUrl) {
+      const base = bridgeUrl.replace(/\/+$/, "");
+      const inst = encodeURIComponent(instanceName || "medicapp");
+      const qrRes = await fetch(`${base}/instance/connect/${inst}`, {
+        method: "GET",
+        headers: {
+          ...(bridgeApiKey ? { apikey: bridgeApiKey } : {}),
+        },
+      });
+      const qrData = await qrRes.json().catch(() => ({}));
+      if (!qrRes.ok) {
+        return res.status(qrRes.status).json({ error: qrData?.message || "No se pudo obtener el QR del servidor puente." });
+      }
+      return res.status(200).json({ ok: true, qr: qrData?.base64 || qrData?.qrcode?.base64 || qrData?.code || null, data: qrData });
+    }
+
+    if (action === "send_bridge" && bridgeUrl) {
+      const cleanTo = String(to || "").replace(/[^\d]/g, "");
+      const base = bridgeUrl.replace(/\/+$/, "");
+      const inst = encodeURIComponent(instanceName || "medicapp");
+      const bRes = await fetch(`${base}/message/sendText/${inst}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(bridgeApiKey ? { apikey: bridgeApiKey } : {}),
+        },
+        body: JSON.stringify({ number: cleanTo, text: String(message || "") }),
+      });
+      const bData = await bRes.json().catch(() => ({}));
+      if (!bRes.ok) {
+        return res.status(bRes.status).json({ error: bData?.message || "Error enviando por servidor puente QR." });
+      }
+      return res.status(200).json({ ok: true, data: bData });
+    }
+
+    // Modo Oficial Meta WhatsApp Cloud API
     if (!phoneNumberId || !accessToken) {
       return res.status(400).json({ error: "Falta Phone Number ID o Access Token de Meta WhatsApp Cloud." });
+    }
+    if (String(phoneNumberId).trim().startsWith("+")) {
+      return res.status(400).json({
+        error: "En 'Phone Number ID' debes colocar el ID numérico de Meta (ej. 1048291034812), NO tu número +58.",
+      });
+    }
+    if (!String(accessToken).trim().startsWith("EAA")) {
+      return res.status(400).json({
+        error: "El Token de Meta debe comenzar por 'EAA...'. Verifica que el navegador no haya autocompletado tu contraseña.",
+      });
     }
     const cleanTo = String(to || "").replace(/[^\d]/g, "");
     if (!cleanTo) {
@@ -29,10 +76,10 @@ export default async function handler(req, res) {
           text: { preview_url: false, body: String(message || "Mensaje desde MedicApp") },
         };
 
-    const metaRes = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(phoneNumberId)}/messages`, {
+    const metaRes = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(String(phoneNumberId).trim())}/messages`, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${accessToken}`,
+        Authorization: `Bearer ${String(accessToken).trim()}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify(payload),

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button, Field, Select, TextArea, TextInput } from "@/components/forms/FormField";
+import { PasswordInput } from "@/components/ui/password-input";
 import { base44 } from "@/api/base44Client";
 import { ESTADOS_CENTRO, FEATURES, MODULOS, MODULO_IDS, TIPOS_CENTRO } from "@/lib/modulos";
 import { cargarPlanes } from "@/lib/planes";
@@ -24,6 +25,7 @@ const VACIO = {
   correo: "",
   contacto_nombre: "",
   admin_email: "",
+  admin_password: "",
   fecha_alta: "",
   mensualidad: "",
   notas: "",
@@ -50,12 +52,13 @@ export default function CentroForm({ open, onOpenChange, centro, onSaved }) {
       ? Object.fromEntries(Object.entries(centro).map(([k, v]) => [k, v ?? ""]))
       : null;
     if (!centro) {
-      setForm({ ...VACIO, fecha_alta: toISODate(new Date()) });
+      setForm({ ...VACIO, admin_password: "Medic2026!", fecha_alta: toISODate(new Date()) });
       return;
     }
     setForm({
       ...VACIO,
       ...limpio,
+      admin_password: "",
       especialidades: Array.isArray(centro.especialidades) ? centro.especialidades : [],
       todas_especialidades: !!centro.todas_especialidades,
     });
@@ -84,7 +87,7 @@ export default function CentroForm({ open, onOpenChange, centro, onSaved }) {
     setError("");
     try {
       const payload = { ...form, mensualidad: Number(form.mensualidad || 0) };
-      ["id", "created_by_id", "created_date", "updated_date"].forEach((k) => delete payload[k]);
+      ["id", "created_by_id", "created_date", "updated_date", "admin_password"].forEach((k) => delete payload[k]);
       const guardado = centro?.id
         ? await base44.entities.Centro.update(centro.id, payload)
         : await base44.entities.Centro.create(payload);
@@ -103,20 +106,30 @@ export default function CentroForm({ open, onOpenChange, centro, onSaved }) {
             }))
           );
         }
-        const adminEmail = String(form.admin_email || "").trim().toLowerCase();
-        if (adminEmail) {
-          const page = await base44.entities.User.list({ limit: 500 });
-          const users = page?.items || page || [];
-          if (!users.some((u) => String(u.email || "").toLowerCase() === adminEmail)) {
-            await base44.entities.User.create({
-              email: adminEmail,
-              password: "Medic2026!",
-              full_name: form.contacto_nombre?.trim() || adminEmail.split("@")[0],
-              role: "user",
-              cargo: "Administrador",
-              centro_id: guardado.id,
-            });
-          }
+      }
+
+      const adminEmail = String(form.admin_email || "").trim().toLowerCase();
+      const adminPass = String(form.admin_password || "").trim();
+      if (adminEmail) {
+        const page = await base44.entities.User.list({ limit: 500 });
+        const users = page?.items || page || [];
+        const existente = users.find((u) => String(u.email || "").toLowerCase() === adminEmail);
+        if (existente) {
+          await base44.entities.User.update(existente.id, {
+            centro_id: guardado.id,
+            cargo: "Administrador",
+            ...(form.contacto_nombre?.trim() ? { full_name: form.contacto_nombre.trim() } : {}),
+            ...(adminPass ? { password: adminPass } : {}),
+          });
+        } else {
+          await base44.entities.User.create({
+            email: adminEmail,
+            password: adminPass || "Medic2026!",
+            full_name: form.contacto_nombre?.trim() || adminEmail.split("@")[0],
+            role: "user",
+            cargo: "Administrador",
+            centro_id: guardado.id,
+          });
         }
       }
 
@@ -166,8 +179,19 @@ export default function CentroForm({ open, onOpenChange, centro, onSaved }) {
           <Field label="Persona de contacto">
             <TextInput value={form.contacto_nombre} onChange={set("contacto_nombre")} placeholder="Dra. Ana Pérez" />
           </Field>
-          <Field label="Correo del administrador" hint="Con este correo se invita al equipo del centro.">
+          <Field label="Correo del administrador (Usuario)" hint="Con este correo entra el cliente a su CRM.">
             <TextInput value={form.admin_email} onChange={set("admin_email")} placeholder="admin@clinica.com" />
+          </Field>
+          <Field
+            label="Contraseña del administrador"
+            className="sm:col-span-2"
+            hint={centro?.id ? "Déjala vacía si no deseas cambiar la contraseña actual." : "Contraseña inicial para que el cliente entre a su CRM."}
+          >
+            <PasswordInput
+              value={form.admin_password}
+              onChange={set("admin_password")}
+              placeholder={centro?.id ? "Dejar vacío para mantener la actual" : "Medic2026!"}
+            />
           </Field>
           <Field label="Mensualidad (USD)">
             <TextInput type="number" value={form.mensualidad} onChange={set("mensualidad")} placeholder="0" />

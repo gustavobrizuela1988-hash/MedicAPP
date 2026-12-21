@@ -5,6 +5,31 @@ const SEED_KEY = "medicapp_local_seeded_v2";
 const isBrowser = typeof window !== "undefined" && typeof window.localStorage !== "undefined";
 const memoryStore = new Map();
 
+let cloudProbePromise = null;
+async function isCloudEnabled() {
+  if (!isBrowser) return false;
+  if (!cloudProbePromise) {
+    cloudProbePromise = fetch("/api/db", { method: "GET" })
+      .then((r) => r.json())
+      .then((d) => Boolean(d?.configured))
+      .catch(() => false);
+  }
+  return cloudProbePromise;
+}
+
+async function callCloud(payload) {
+  const res = await fetch("/api/db", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw Object.assign(new Error(data?.error || "Error de servidor"), { status: res.status });
+  }
+  return data;
+}
+
 function readStore(entityName) {
   const key = `${STORAGE_PREFIX}${entityName}`;
   try {
@@ -75,7 +100,7 @@ function ensureSeedData() {
               id: "local-admin",
               email: "admin@medicapp.local",
               password: "admin123",
-              full_name: "Administrador Local",
+              full_name: "Propietario MedicApp",
               role: "admin",
               cargo: "Administrador",
               centro_id: "",
@@ -261,16 +286,22 @@ function sortRows(rows, sortField) {
 function createEntityApi(entityName) {
   return {
     async list(sortOrOptions, limitMaybe) {
-      ensureSeedData();
       const { sort, limit } = normalizeOptions(sortOrOptions, limitMaybe);
+      if (await isCloudEnabled()) {
+        return callCloud({ action: "list", entity: entityName, sort, limit });
+      }
+      ensureSeedData();
       const sorted = sortRows(readStore(entityName), sort);
       const items = typeof limit === "number" ? sorted.slice(0, limit) : sorted;
       return { items, total: sorted.length };
     },
 
     async filter(query = {}, sortOrOptions, limitMaybe) {
-      ensureSeedData();
       const { sort, limit } = normalizeOptions(sortOrOptions, limitMaybe);
+      if (await isCloudEnabled()) {
+        return callCloud({ action: "filter", entity: entityName, query, sort, limit });
+      }
+      ensureSeedData();
       const filtered = readStore(entityName).filter((r) => matchesQuery(r, query));
       const sorted = sortRows(filtered, sort);
       const items = typeof limit === "number" ? sorted.slice(0, limit) : sorted;
@@ -278,17 +309,28 @@ function createEntityApi(entityName) {
     },
 
     async get(id) {
+      if (await isCloudEnabled()) {
+        const res = await callCloud({ action: "get", entity: entityName, id });
+        return res.item ?? null;
+      }
       ensureSeedData();
       return readStore(entityName).find((r) => r.id === id) ?? null;
     },
 
     async count(query) {
+      if (await isCloudEnabled()) {
+        const res = await callCloud({ action: "count", entity: entityName, query });
+        return res.count ?? 0;
+      }
       ensureSeedData();
       const rows = readStore(entityName);
       return query ? rows.filter((r) => matchesQuery(r, query)).length : rows.length;
     },
 
     async aggregate({ query = {}, groupBy, sum = [] } = {}) {
+      if (await isCloudEnabled()) {
+        return callCloud({ action: "aggregate", entity: entityName, query, groupBy, sum });
+      }
       ensureSeedData();
       const rows = readStore(entityName).filter((r) => matchesQuery(r, query));
       if (!groupBy) {
@@ -316,6 +358,10 @@ function createEntityApi(entityName) {
     },
 
     async create(data = {}) {
+      if (await isCloudEnabled()) {
+        const res = await callCloud({ action: "create", entity: entityName, data });
+        return res.item;
+      }
       ensureSeedData();
       const now = new Date().toISOString();
       const record = {
@@ -331,6 +377,10 @@ function createEntityApi(entityName) {
     },
 
     async bulkCreate(items = []) {
+      if (await isCloudEnabled()) {
+        const res = await callCloud({ action: "bulkCreate", entity: entityName, items });
+        return res.items || [];
+      }
       const created = [];
       for (const item of items) {
         created.push(await this.create(item));
@@ -339,6 +389,10 @@ function createEntityApi(entityName) {
     },
 
     async update(id, patch = {}) {
+      if (await isCloudEnabled()) {
+        const res = await callCloud({ action: "update", entity: entityName, id, patch });
+        return res.item ?? null;
+      }
       ensureSeedData();
       const rows = readStore(entityName);
       let updated = null;
@@ -360,6 +414,9 @@ function createEntityApi(entityName) {
     },
 
     async updateMany(query = {}, patch = {}) {
+      if (await isCloudEnabled()) {
+        return callCloud({ action: "updateMany", entity: entityName, query, patch });
+      }
       ensureSeedData();
       const rows = readStore(entityName);
       let count = 0;
@@ -380,6 +437,9 @@ function createEntityApi(entityName) {
     },
 
     async delete(id) {
+      if (await isCloudEnabled()) {
+        return callCloud({ action: "delete", entity: entityName, id });
+      }
       ensureSeedData();
       const rows = readStore(entityName);
       const next = rows.filter((r) => r.id !== id);
@@ -388,6 +448,9 @@ function createEntityApi(entityName) {
     },
 
     async deleteMany(query = {}) {
+      if (await isCloudEnabled()) {
+        return callCloud({ action: "deleteMany", entity: entityName, query });
+      }
       ensureSeedData();
       const rows = readStore(entityName);
       const remaining = rows.filter((r) => !matchesQuery(r, query));
@@ -419,7 +482,7 @@ const entities = new Proxy(
 const DEFAULT_ADMIN = {
   id: "local-admin",
   email: "admin@medicapp.local",
-  full_name: "Administrador Local",
+  full_name: "Propietario MedicApp",
   role: "admin",
   cargo: "Administrador",
   centro_id: "",
@@ -458,11 +521,19 @@ const auth = {
     }
   },
   async me() {
-    ensureSeedData();
     const session = readSessionUser();
     if (!session) {
       throw Object.assign(new Error("Unauthorized"), { status: 401 });
     }
+    if (await isCloudEnabled()) {
+      const fresh = await entities.User.get(session.id);
+      if (fresh) {
+        writeSessionUser(fresh);
+        return fresh;
+      }
+      return session;
+    }
+    ensureSeedData();
     const users = readStore("User");
     const fresh = users.find((u) => u.id === session.id || u.email === session.email);
     return fresh || session;
@@ -471,10 +542,15 @@ const auth = {
     return this.hasToken();
   },
   async login(credentials = {}) {
-    ensureSeedData();
     const identifier = String(credentials.email || credentials.username || "").trim().toLowerCase();
     const password = String(credentials.password || "");
     if (!identifier) throw new Error("Ingrese su correo o usuario.");
+    if (await isCloudEnabled()) {
+      const res = await callCloud({ action: "login", identifier, password });
+      writeSessionUser(res.user);
+      return res;
+    }
+    ensureSeedData();
     const users = readStore("User");
     const user = users.find(
       (u) =>
@@ -497,9 +573,14 @@ const auth = {
     return this.login({ email, password });
   },
   async register({ email, password, full_name } = {}) {
-    ensureSeedData();
     const cleanEmail = String(email || "").trim().toLowerCase();
     if (!cleanEmail) throw new Error("El correo es obligatorio.");
+    if (await isCloudEnabled()) {
+      const res = await callCloud({ action: "register", identifier: cleanEmail, password, full_name });
+      writeSessionUser(res.user);
+      return res;
+    }
+    ensureSeedData();
     const users = readStore("User");
     let user = users.find((u) => String(u.email || "").toLowerCase() === cleanEmail);
     if (!user) {
@@ -540,7 +621,7 @@ const auth = {
     window.location.href = url.href;
   },
   async loginWithProvider(_provider, returnTo = "/") {
-    await this.login({ email: "admin@medicapp.local", full_name: "Administrador Local" });
+    await this.login({ email: "admin@medicapp.local", full_name: "Propietario MedicApp", quick: true });
     if (isBrowser) {
       window.location.href = returnTo || "/";
     }

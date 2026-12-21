@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { BookOpen, Building2, Eraser, KeyRound, LogIn, Pencil, Plus, Power, Share2, Users2 } from "lucide-react";
+import { BookOpen, Building2, Eraser, KeyRound, LogIn, Pencil, Plus, Power, Share2, Trash2, Users2 } from "lucide-react";
+import { toast } from "sonner";
+import { eliminarCentroCompleto } from "@/lib/eliminacion";
 import { base44 } from "@/api/base44Client";
 import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/forms/FormField";
@@ -101,6 +103,13 @@ function Plataforma() {
   const cambiarEstado = async (centro) => {
     const siguiente = centro.estado === "Suspendido" ? "Activo" : "Suspendido";
     await base44.entities.Centro.update(centro.id, { estado: siguiente });
+    cargar();
+  };
+
+  const eliminarCentro = async (centro) => {
+    if (!window.confirm(`¿Eliminar el centro "${centro.nombre}" junto con todos sus usuarios y registros? Esta acción no se puede deshacer.`)) return;
+    await eliminarCentroCompleto(centro);
+    toast.success(`Centro "${centro.nombre}" eliminado.`);
     cargar();
   };
 
@@ -257,10 +266,16 @@ function Plataforma() {
                         onClick={() => cambiarEstado(c)}
                         className={cn(
                           "inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold hover:bg-secondary",
-                          c.estado === "Suspendido" ? "text-emerald-700" : "text-destructive"
+                          c.estado === "Suspendido" ? "text-emerald-700" : "text-amber-700"
                         )}
                       >
                         <Power className="h-3.5 w-3.5" /> {c.estado === "Suspendido" ? "Activar" : "Suspender"}
+                      </button>
+                      <button
+                        onClick={() => eliminarCentro(c)}
+                        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-destructive hover:bg-destructive/10"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" /> Eliminar
                       </button>
                     </div>
                   </td>

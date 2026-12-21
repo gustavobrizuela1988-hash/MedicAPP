@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Check, KeyRound, UserMinus, UserPlus } from "lucide-react";
+import { Check, KeyRound, Trash2, UserMinus, UserPlus } from "lucide-react";
+import { eliminarUsuarioPorId } from "@/lib/eliminacion";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button, Field, Select, TextInput } from "@/components/forms/FormField";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -124,6 +125,20 @@ export default function AccesoCentroDialog({ open, onOpenChange, centro }) {
     }
   };
 
+  const eliminar = async (u) => {
+    if (!window.confirm(`¿Eliminar definitivamente al usuario "${u.full_name || u.email}"?`)) return;
+    setOcupado(true);
+    try {
+      await eliminarUsuarioPorId(u.id);
+      await cargar();
+      setMensaje("Usuario eliminado.");
+    } catch (err) {
+      setMensaje(err?.message || "No se pudo eliminar el usuario.");
+    } finally {
+      setOcupado(false);
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto">
@@ -215,10 +230,19 @@ export default function AccesoCentroDialog({ open, onOpenChange, centro }) {
                         <button
                           onClick={() => quitar(u.id)}
                           disabled={ocupado}
-                          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-destructive hover:bg-destructive/10"
+                          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-amber-700 hover:bg-amber-500/10"
                         >
                           <UserMinus className="h-3.5 w-3.5" /> Retirar
                         </button>
+                        {u.role !== "admin" && (
+                          <button
+                            onClick={() => eliminar(u)}
+                            disabled={ocupado}
+                            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-destructive hover:bg-destructive/10"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" /> Eliminar
+                          </button>
+                        )}
                       </div>
                     </div>
                     <p className="mt-1 flex flex-wrap items-center gap-1.5">

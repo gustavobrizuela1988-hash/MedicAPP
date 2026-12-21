@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { AlertTriangle, Plus, Search, UserRound } from "lucide-react";
+import { AlertTriangle, Plus, Search, Trash2, UserRound } from "lucide-react";
+import { toast } from "sonner";
+import { eliminarPacienteCompleto } from "@/lib/eliminacion";
 import { base44 } from "@/api/base44Client";
 import { conReintento } from "@/lib/catalogo";
 import { filtroCentro } from "@/lib/centroActual";
@@ -38,6 +40,15 @@ function Pacientes() {
     );
   }, [pacientes, busqueda]);
 
+  const eliminarPaciente = async (e, p) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!window.confirm(`¿Eliminar a "${p.nombre_completo}" y TODO su historial clínico (consultas, citas, órdenes y tratamientos)?`)) return;
+    await eliminarPacienteCompleto(p);
+    toast.success("Paciente e historial eliminados.");
+    cargar();
+  };
+
   return (
     <div>
       <PageHeader
@@ -62,8 +73,8 @@ function Pacientes() {
       </div>
 
       <div className="surface overflow-hidden">
-        <div className="hidden grid-cols-[90px_1.6fr_120px_90px_110px_130px] gap-3 border-b border-border bg-secondary/40 px-4 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-muted-foreground lg:grid">
-          <span>Código</span><span>Paciente</span><span>Cédula</span><span>Edad</span><span>Sexo</span><span>Teléfono</span>
+        <div className="hidden grid-cols-[90px_1.6fr_120px_90px_110px_130px_48px] gap-3 border-b border-border bg-secondary/40 px-4 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-muted-foreground lg:grid">
+          <span>Código</span><span>Paciente</span><span>Cédula</span><span>Edad</span><span>Sexo</span><span>Teléfono</span><span></span>
         </div>
         {cargando ? (
           <div className="space-y-2 p-4">
@@ -80,11 +91,11 @@ function Pacientes() {
         ) : (
           <ul className="divide-y divide-border/70">
             {filtrados.map((p) => (
-              <li key={p.id}>
+              <li key={p.id} className="relative flex items-center">
                 <Link
                   to="/pacientes/$pacienteId"
                   params={{ pacienteId: p.id }}
-                  className="grid gap-2 px-4 py-3 transition-colors hover:bg-secondary/40 lg:grid-cols-[90px_1.6fr_120px_90px_110px_130px] lg:items-center lg:gap-3"
+                  className="grid flex-1 gap-2 px-4 py-3 transition-colors hover:bg-secondary/40 lg:grid-cols-[90px_1.6fr_120px_90px_110px_130px_48px] lg:items-center lg:gap-3"
                 >
                   <span className="font-mono text-[11.5px] font-semibold text-primary">{p.codigo || "—"}</span>
                   <span className="flex min-w-0 items-center gap-2">
@@ -99,7 +110,15 @@ function Pacientes() {
                   <span className="text-[12px] text-muted-foreground">{edadDetalle(p.fecha_nacimiento).texto}</span>
                   <span className="text-[12px] text-muted-foreground">{p.sexo}</span>
                   <span className="text-[12px] text-muted-foreground">{p.telefono || "—"}</span>
+                  <span />
                 </Link>
+                <button
+                  onClick={(e) => eliminarPaciente(e, p)}
+                  title="Eliminar paciente y todo su historial"
+                  className="mr-3 rounded-md p-1.5 text-destructive hover:bg-destructive/10"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
               </li>
             ))}
           </ul>

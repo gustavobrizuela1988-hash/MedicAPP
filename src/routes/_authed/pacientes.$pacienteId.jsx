@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, Pencil, Plus, FileText, Receipt, CalendarDays } from "lucide-react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { ArrowLeft, Pencil, Plus, FileText, Receipt, CalendarDays, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { eliminarPacienteCompleto } from "@/lib/eliminacion";
 import { base44 } from "@/api/base44Client";
 import AlergiaBanner from "@/components/AlergiaBanner";
 import PacienteForm from "@/components/pacientes/PacienteForm";
@@ -22,6 +24,7 @@ export const Route = createFileRoute("/_authed/pacientes/$pacienteId")({ compone
 
 function FichaPaciente() {
   const { pacienteId } = Route.useParams();
+  const navigate = useNavigate();
   const [paciente, setPaciente] = useState(null);
   const [consultas, setConsultas] = useState([]);
   const [ordenes, setOrdenes] = useState([]);
@@ -85,6 +88,17 @@ function FichaPaciente() {
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => setEditOpen(true)}><Pencil className="h-3.5 w-3.5" /> Editar</Button>
+            <Button
+              variant="danger"
+              onClick={async () => {
+                if (!window.confirm(`¿Eliminar a "${paciente.nombre_completo}" y TODO su historial clínico?`)) return;
+                await eliminarPacienteCompleto(paciente);
+                toast.success("Paciente e historial eliminados.");
+                navigate({ to: "/pacientes" });
+              }}
+            >
+              <Trash2 className="h-3.5 w-3.5" /> Eliminar
+            </Button>
             <Link
               to="/consultas/nueva"
               search={{ paciente: paciente.id }}

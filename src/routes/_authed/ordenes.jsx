@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ClipboardList, FileText, Mail, MessageCircle, Search } from "lucide-react";
+import { ClipboardList, FileDown, FileText, Mail, MessageCircle, Printer, Search } from "lucide-react";
+import { jsPDF } from "jspdf";
+import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { catalogo } from "@/lib/catalogo";
+import useCentroActivo from "@/hooks/useCentroActivo";
 import { filtroCentro } from "@/lib/centroActual";
 import PageHeader from "@/components/PageHeader";
 import { Select, TextInput } from "@/components/forms/FormField";
@@ -19,11 +22,69 @@ const ESTADO_STYLE = {
 };
 
 function Ordenes() {
+  const { centro } = useCentroActivo();
   const [ordenes, setOrdenes] = useState([]);
   const [pacientesMap, setPacientesMap] = useState({});
   const [cargando, setCargando] = useState(true);
   const [estado, setEstado] = useState("");
   const [q, setQ] = useState("");
+
+  const generarPdfOrden = (o, { imprimir = false } = {}) => {
+    const doc = new jsPDF();
+    const tituloCentro = centro?.nombre || "MedicApp · Orden Médica";
+    doc.setFontSize(14);
+    doc.setFont("helvetica", "bold");
+    doc.text(tituloCentro, 14, 18);
+    doc.setFontSize(9.5);
+    doc.setFont("helvetica", "normal");
+    doc.text(
+      [centro?.direccion, centro?.telefono, centro?.correo].filter(Boolean).join(" · ") || "Orden clínica",
+      14,
+      24
+    );
+    doc.line(14, 28, 196, 28);
+
+    doc.setFontSize(11);
+    doc.setFont("helvetica", "bold");
+    doc.text(`Orden ${o.id_consulta || ""} · ${o.especialidad || ""}`, 14, 36);
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "normal");
+    doc.text(`Fecha: ${fmtFecha(o.fecha_consulta)}   |   Médico: ${o.medico_nombre || "—"}`, 14, 42);
+    doc.text(`Paciente: ${o.paciente_nombre || "—"}   |   C.I.: ${o.paciente_cedula || "—"}`, 14, 48);
+
+    let y = 58;
+    const bloque = (titulo, contenido) => {
+      if (!contenido) return;
+      doc.setFont("helvetica", "bold");
+      doc.text(titulo, 14, y);
+      y += 5;
+      doc.setFont("helvetica", "normal");
+      const lines = doc.splitTextToSize(String(contenido), 180);
+      doc.text(lines, 14, y);
+      y += lines.length * 5 + 5;
+    };
+
+    bloque(
+      "Diagnóstico:",
+      `${o.diagnostico_cie10 ? `${o.diagnostico_cie10} · ` : ""}${o.diagnostico_descripcion || "Sin diagnóstico"}`
+    );
+    bloque("Tratamiento / Prescripción (Rp.):", o.plan_terapeutico);
+    bloque("Indicaciones:", o.indicaciones);
+    bloque("Exámenes solicitados:", o.examenes_solicitados);
+    if (o.dias_reposo) bloque("Reposo médico:", `${o.dias_reposo} días`);
+
+    doc.line(14, 265, 80, 265);
+    doc.setFontSize(9);
+    doc.text(o.medico_nombre || "Firma y sello del médico", 14, 270);
+
+    if (imprimir) {
+      doc.autoPrint();
+      window.open(doc.output("bloburl"), "_blank");
+    } else {
+      doc.save(`Orden_${o.id_consulta || o.id}.pdf`);
+      toast.success("PDF de la orden descargado.");
+    }
+  };
 
   const cargar = async () => {
     const f = await filtroCentro();
@@ -180,20 +241,36 @@ function Ordenes() {
                         );
                       })}
                     </div>
-                    <div className="flex flex-wrap gap-1.5 pt-1">
+                    <div className="grid grid-cols-2 gap-1.5 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => generarPdfOrden(o, { imprimir: false })}
+                        className="inline-flex items-center justify-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1.5 text-[11px] font-semibold hover:bg-secondary"
+                      >
+                        <FileDown className="h-3.5 w-3.5 text-primary" /> Descargar PDF
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => generarPdfOrden(o, { imprimir: true })}
+                        className="inline-flex items-center justify-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1.5 text-[11px] font-semibold hover:bg-secondary"
+                      >
+                        <Printer className="h-3.5 w-3.5 text-primary" /> Imprimir
+                      </button>
                       <a
                         href={wspHref}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-500/20"
+                        onClick={() => generarPdfOrden(o, { imprimir: false })}
+                        className="inline-flex items-center justify-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-500/20"
                       >
-                        <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
+                        <MessageCircle className="h-3.5 w-3.5" /> WhatsApp + PDF
                       </a>
                       <a
                         href={mailHref}
-                        className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-primary/30 bg-primary/10 px-2.5 py-1.5 text-[11px] font-semibold text-primary hover:bg-primary/20"
+                        onClick={() => generarPdfOrden(o, { imprimir: false })}
+                        className="inline-flex items-center justify-center gap-1 rounded-lg border border-primary/30 bg-primary/10 px-2.5 py-1.5 text-[11px] font-semibold text-primary hover:bg-primary/20"
                       >
-                        <Mail className="h-3.5 w-3.5" /> Correo
+                        <Mail className="h-3.5 w-3.5" /> Correo + PDF
                       </a>
                     </div>
                   </div>

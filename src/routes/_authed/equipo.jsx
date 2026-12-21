@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Check, KeyRound, UserPlus, Users2 } from "lucide-react";
+import { Check, KeyRound, Trash2, UserPlus, Users2 } from "lucide-react";
+import { eliminarUsuarioPorId } from "@/lib/eliminacion";
 import { base44 } from "@/api/base44Client";
 import PageHeader from "@/components/PageHeader";
 import { Button, Field, Select, TextInput } from "@/components/forms/FormField";
@@ -110,6 +111,18 @@ function Equipo() {
     setClaveTarget(miembro);
   };
 
+  const eliminarMiembro = async (miembro) => {
+    if (!window.confirm(`¿Eliminar al usuario "${miembro.full_name || miembro.email}" del sistema?`)) return;
+    setError("");
+    try {
+      await eliminarUsuarioPorId(miembro.id);
+      setMensaje("Usuario eliminado.");
+      await cargar();
+    } catch (err) {
+      setError(err?.message || "No se pudo eliminar el usuario.");
+    }
+  };
+
   if (!isLoadingAuth && !cargandoCentro && !centro?.id) {
     return (
       <div className="surface mx-auto max-w-lg p-8 text-center">
@@ -177,6 +190,15 @@ function Equipo() {
                       >
                         <KeyRound className="h-3.5 w-3.5" /> Contraseña
                       </button>
+                      {esResponsable && m.role !== "admin" && m.id !== user?.id && (
+                        <button
+                          onClick={() => eliminarMiembro(m)}
+                          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-destructive hover:bg-destructive/10"
+                          title="Eliminar usuario"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 </li>

@@ -3,7 +3,8 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import {
   LayoutDashboard, Users, Stethoscope, CalendarDays, ClipboardList, Receipt,
   UserCog, SlidersHorizontal, Settings2, LogOut, BellRing, BarChart3, Building2,
-  Users2, HeartPulse, Wallet, KeyRound, LifeBuoy,
+  Users2, HeartPulse, Wallet, KeyRound, LifeBuoy, Kanban, MessageSquare,
+  Sparkles, CalendarCheck2, CreditCard, MessageCircle, Search, Pin,
 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import CambiarClaveDialog from "@/components/auth/CambiarClaveDialog";
@@ -42,13 +43,30 @@ const GRUPOS = [
   },
 ];
 
-const GRUPO_PLATAFORMA = {
-  label: "Propietario",
-  items: [
-    { to: "/plataforma", label: "Clientes y módulos", icon: Building2 },
-    { to: "/tickets", label: "Tickets de soporte", icon: LifeBuoy, badgeKey: "tickets" },
-  ],
-};
+const GRUPOS_SAAS = [
+  {
+    label: "Fijados",
+    pinned: true,
+    items: [
+      { to: "/saas-demos", label: "Leads Médicos", icon: Users },
+      { to: "/saas-demos", label: "Demos / Calendario", icon: CalendarCheck2, exactHash: "demos" },
+      { to: "/saas-pipeline", label: "Pipeline Ventas", icon: Kanban },
+    ],
+  },
+  {
+    label: "Módulos SaaS",
+    items: [
+      { to: "/saas-panel", label: "Panel SaaS", icon: LayoutDashboard },
+      { to: "/saas-bandeja", label: "Bandeja Comercial", icon: MessageSquare, badgeKey: "bandeja" },
+      { to: "/saas-pipeline", label: "Pipeline Ventas", icon: Kanban },
+      { to: "/plataforma", label: "Clínicas Activas", icon: Building2 },
+      { to: "/saas-ia", label: "IA & Automatizaciones", icon: Sparkles },
+      { to: "/plataforma", label: "Facturación / Planes", icon: CreditCard },
+      { to: "/saas-whatsapp", label: "WhatsApp Cloud / QR", icon: MessageCircle },
+      { to: "/tickets", label: "Tickets de soporte", icon: LifeBuoy, badgeKey: "tickets" },
+    ],
+  },
+];
 
 export default function Sidebar({ onNavigate }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -57,6 +75,7 @@ export default function Sidebar({ onNavigate }) {
   const { marca } = useMarca();
   const [claveOpen, setClaveOpen] = useState(false);
   const [ticketsAbiertos, setTicketsAbiertos] = useState(0);
+  const [busquedaMenu, setBusquedaMenu] = useState("");
 
   useEffect(() => {
     if (!esPropietario) return;
@@ -69,12 +88,20 @@ export default function Sidebar({ onNavigate }) {
     return () => window.removeEventListener("medicapp:tickets-cambio", cargarTickets);
   }, [esPropietario]);
 
-  // El propietario vive fuera de los módulos: solo ve la base de clientes y tickets.
-  // Al entrar a un centro ve únicamente la vista del cliente (sin menú de propietario).
-  const gruposBase = esPropietario && !enCentro ? [] : GRUPOS;
+  // El propietario fuera de un centro ve la consola SaaS completa;
+  // al entrar a un centro ve únicamente la vista clínica del cliente.
+  const esConsolaSaas = esPropietario && !enCentro;
+  const qMenu = busquedaMenu.trim().toLowerCase();
 
-  const grupos = [...gruposBase, ...(esPropietario && !enCentro ? [GRUPO_PLATAFORMA] : [])]
-    .map((g) => ({ ...g, items: g.items.filter((i) => !i.feature || features.includes(i.feature)) }))
+  const grupos = (esConsolaSaas ? GRUPOS_SAAS : GRUPOS)
+    .map((g) => ({
+      ...g,
+      items: g.items.filter(
+        (i) =>
+          (!i.feature || features.includes(i.feature)) &&
+          (!qMenu || i.label.toLowerCase().includes(qMenu))
+      ),
+    }))
     .filter((g) => g.items.length > 0);
 
   const subtitulo = centro?.nombre || (esPropietario ? "Panel del propietario" : "CRM clínico");
@@ -100,34 +127,55 @@ export default function Sidebar({ onNavigate }) {
       </div>
       <div className="gold-rule mx-5" />
 
+      {esConsolaSaas && (
+        <div className="px-4 pt-3">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <input
+              value={busquedaMenu}
+              onChange={(e) => setBusquedaMenu(e.target.value)}
+              placeholder="Buscar módulo o vista…"
+              className="h-8 w-full rounded-lg border border-border bg-secondary/40 pl-8 pr-2.5 text-[12px] outline-none focus:border-amber-500"
+            />
+          </div>
+        </div>
+      )}
+
       <nav className="flex-1 overflow-y-auto px-3 py-4">
         {grupos.map((group) => (
           <div key={group.label} className="mb-5">
-            <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground/70">
+            <p className="flex items-center gap-1 px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground/70">
+              {group.pinned && <Pin className="h-2.5 w-2.5 text-amber-600" />}
               {group.label}
             </p>
             <ul className="space-y-0.5">
-              {group.items.map((item) => {
+              {group.items.map((item, idx) => {
                 const active = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
                 return (
-                  <li key={item.to}>
+                  <li key={`${item.to}-${item.label}-${idx}`}>
                     <Link
                       to={item.to}
                       onClick={onNavigate}
                       className={cn(
-                        "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-medium transition-all duration-200",
+                        "group flex items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-medium transition-all duration-200",
                         active
-                          ? "bg-primary text-primary-foreground shadow-[0_10px_24px_-16px_rgba(15,42,45,0.9)]"
+                          ? esConsolaSaas
+                            ? "border-l-2 border-amber-500 bg-amber-500/12 font-semibold text-amber-900 dark:text-amber-200"
+                            : "bg-primary text-primary-foreground shadow-[0_10px_24px_-16px_rgba(15,42,45,0.9)]"
                           : "text-foreground/70 hover:bg-secondary hover:text-foreground"
                       )}
                     >
                       <item.icon
                         className={cn(
-                          "h-[17px] w-[17px] transition-colors",
-                          active ? "text-[hsl(var(--gold))]" : "text-muted-foreground group-hover:text-primary"
+                          "h-[16px] w-[16px] transition-colors",
+                          active
+                            ? esConsolaSaas
+                              ? "text-amber-600"
+                              : "text-[hsl(var(--gold))]"
+                            : "text-muted-foreground group-hover:text-primary"
                         )}
                       />
-                      <span className="flex-1">{item.label}</span>
+                      <span className="flex-1 truncate">{item.label}</span>
                       {item.badgeKey === "tickets" && ticketsAbiertos > 0 && (
                         <span className="rounded-full bg-destructive px-1.5 py-0.5 text-[10px] font-bold text-destructive-foreground">
                           {ticketsAbiertos}

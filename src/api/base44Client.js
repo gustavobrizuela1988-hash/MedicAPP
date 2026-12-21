@@ -472,13 +472,17 @@ const auth = {
   },
   async login(credentials = {}) {
     ensureSeedData();
-    const email = String(credentials.email || "").trim().toLowerCase();
+    const identifier = String(credentials.email || credentials.username || "").trim().toLowerCase();
     const password = String(credentials.password || "");
-    if (!email) throw new Error("Ingrese su correo electrónico.");
+    if (!identifier) throw new Error("Ingrese su correo o usuario.");
     const users = readStore("User");
-    const user = users.find((u) => String(u.email || "").toLowerCase() === email);
+    const user = users.find(
+      (u) =>
+        String(u.email || "").toLowerCase() === identifier ||
+        String(u.username || "").toLowerCase() === identifier
+    );
     if (!user) {
-      throw new Error("Usuario no registrado. Verifica el correo o crea una cuenta.");
+      throw new Error("Usuario no registrado. Verifica el correo/usuario o crea una cuenta.");
     }
     if (user.password && password && user.password !== password) {
       throw new Error("Contraseña incorrecta.");

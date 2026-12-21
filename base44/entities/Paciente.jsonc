@@ -1,0 +1,117 @@
+{
+  "name": "Paciente",
+  "type": "object",
+  "properties": {
+    "centro_id": {
+      "type": "string"
+    },
+    "codigo": {
+      "type": "string"
+    },
+    "nombre_completo": {
+      "type": "string"
+    },
+    "cedula": {
+      "type": "string"
+    },
+    "fecha_nacimiento": {
+      "type": "string",
+      "format": "date"
+    },
+    "sexo": {
+      "type": "string",
+      "enum": [
+        "Femenino",
+        "Masculino",
+        "Otro"
+      ],
+      "enumColors": [
+        "pink",
+        "blue",
+        "purple"
+      ]
+    },
+    "grupo_sanguineo": {
+      "type": "string"
+    },
+    "telefono": {
+      "type": "string"
+    },
+    "correo": {
+      "type": "string"
+    },
+    "direccion": {
+      "type": "string"
+    },
+    "representante_responsable": {
+      "type": "string"
+    },
+    "alergias_criticas": {
+      "type": "string"
+    },
+    "antecedentes": {
+      "type": "string"
+    },
+    "notas": {
+      "type": "string"
+    },
+    "activo": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "nombre_completo",
+    "cedula"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    }
+  }
+}

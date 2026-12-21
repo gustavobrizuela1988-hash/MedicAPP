@@ -1,0 +1,144 @@
+{
+  "name": "Centro",
+  "type": "object",
+  "properties": {
+    "codigo": {
+      "type": "string"
+    },
+    "nombre": {
+      "type": "string"
+    },
+    "tipo": {
+      "type": "string",
+      "enum": [
+        "Consultorio",
+        "Cl\u00ednica",
+        "Hospital",
+        "Doctor independiente",
+        "Laboratorio",
+        "Otro"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "purple",
+        "pink",
+        "yellow",
+        "gray"
+      ],
+      "default": "Consultorio"
+    },
+    "modulo": {
+      "type": "string",
+      "enum": [
+        "consultorio",
+        "clinica",
+        "hospital"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "purple"
+      ],
+      "default": "consultorio"
+    },
+    "estado": {
+      "type": "string",
+      "enum": [
+        "Prueba",
+        "Activo",
+        "Suspendido"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "red"
+      ],
+      "default": "Prueba"
+    },
+    "especialidades": {
+      "type": "array",
+      "description": "Especialidades que maneja el centro cuando no trabaja con todas",
+      "items": {
+        "type": "string"
+      }
+    },
+    "todas_especialidades": {
+      "type": "boolean",
+      "description": "El centro trabaja con todas las especialidades del cat\u00e1logo",
+      "default": false
+    },
+    "rif": {
+      "type": "string"
+    },
+    "ciudad": {
+      "type": "string"
+    },
+    "direccion": {
+      "type": "string"
+    },
+    "telefono": {
+      "type": "string"
+    },
+    "correo": {
+      "type": "string"
+    },
+    "contacto_nombre": {
+      "type": "string"
+    },
+    "admin_email": {
+      "type": "string"
+    },
+    "fecha_alta": {
+      "type": "string",
+      "format": "date"
+    },
+    "mensualidad": {
+      "type": "number"
+    },
+    "notas": {
+      "type": "string"
+    },
+    "demo_codigo": {
+      "type": "string",
+      "description": "C\u00f3digo del enlace p\u00fablico de demostraci\u00f3n del centro"
+    },
+    "demo_activo": {
+      "type": "boolean",
+      "description": "El enlace de demostraci\u00f3n est\u00e1 habilitado para compartir con clientes",
+      "default": false
+    }
+  },
+  "required": [
+    "nombre"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "id": "{{user.data.centro_id}}"
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

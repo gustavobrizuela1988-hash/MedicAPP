@@ -1,0 +1,130 @@
+{
+  "name": "Configuracion",
+  "type": "object",
+  "properties": {
+    "centro_id": {
+      "type": "string"
+    },
+    "clave": {
+      "type": "string"
+    },
+    "nombre_centro": {
+      "type": "string"
+    },
+    "nombre_comercial": {
+      "type": "string"
+    },
+    "responsable_nombre": {
+      "type": "string"
+    },
+    "rif": {
+      "type": "string"
+    },
+    "telefono": {
+      "type": "string"
+    },
+    "correo": {
+      "type": "string"
+    },
+    "instagram": {
+      "type": "string"
+    },
+    "direccion": {
+      "type": "string"
+    },
+    "logo_url": {
+      "type": "string"
+    },
+    "color_primario": {
+      "type": "string"
+    },
+    "color_secundario": {
+      "type": "string"
+    },
+    "firma_sello": {
+      "type": "string"
+    },
+    "encabezado_documento": {
+      "type": "string"
+    },
+    "mostrar_qr": {
+      "type": "boolean",
+      "default": true
+    },
+    "mostrar_alergias": {
+      "type": "boolean",
+      "default": true
+    },
+    "plantilla_whatsapp": {
+      "type": "string"
+    },
+    "nota_pie": {
+      "type": "string"
+    },
+    "tarifa_consulta": {
+      "type": "number",
+      "description": "Costo de la consulta que cobra el centro"
+    },
+    "tarifa_control": {
+      "type": "number",
+      "description": "Costo de la consulta de control"
+    },
+    "tarifa_procedimiento": {
+      "type": "number",
+      "description": "Costo de un procedimiento"
+    }
+  },
+  "required": [
+    "clave"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    }
+  }
+}

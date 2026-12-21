@@ -1,0 +1,105 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 180 32% 98%;
+    --foreground: 197 48% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 197 48% 12%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 197 48% 12%;
+    --primary: 174 62% 29%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 176 36% 95%;
+    --secondary-foreground: 176 60% 18%;
+    --muted: 180 22% 96%;
+    --muted-foreground: 197 12% 44%;
+    --accent: 172 52% 92%;
+    --accent-foreground: 176 60% 20%;
+    --destructive: 0 72% 48%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 180 24% 89%;
+    --input: 180 24% 89%;
+    --ring: 174 62% 38%;
+    --gold: 38 68% 52%;
+    --gold-soft: 42 70% 94%;
+    --chart-1: 174 62% 32%;
+    --chart-2: 38 68% 54%;
+    --chart-3: 196 55% 45%;
+    --chart-4: 152 45% 40%;
+    --chart-5: 24 70% 58%;
+    --radius: 0.9rem;
+    --font-heading: "Sora", ui-sans-serif, system-ui, sans-serif;
+    --font-body: "Manrope", ui-sans-serif, system-ui, sans-serif;
+    --font-display: "Sora", ui-sans-serif, system-ui, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 197 34% 20%;
+    --sidebar-primary: 174 62% 29%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 176 42% 96%;
+    --sidebar-accent-foreground: 176 60% 18%;
+    --sidebar-border: 180 24% 91%;
+    --sidebar-ring: 174 62% 38%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground font-body antialiased;
+    font-feature-settings: "ss01" on;
+    background-image:
+      radial-gradient(1100px 560px at 100% -8%, hsl(172 60% 94% / 0.85), transparent 62%),
+      radial-gradient(900px 520px at -8% 0%, hsl(186 70% 95% / 0.9), transparent 58%);
+    background-attachment: fixed;
+  }
+
+  h1, h2, h3, h4 {
+    @apply font-heading tracking-tight;
+  }
+}
+
+@layer components {
+  .surface {
+    @apply rounded-2xl border border-border bg-card shadow-[0_1px_2px_rgba(15,42,45,0.03),0_18px_40px_-30px_rgba(13,90,86,0.35)];
+  }
+  .eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground;
+  }
+  .field-label {
+    @apply text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground;
+  }
+  .gold-rule {
+    @apply h-px w-full bg-gradient-to-r from-transparent via-[hsl(var(--gold))]/50 to-transparent;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff !important;
+    background-image: none !important;
+  }
+  .doc-sheet {
+    box-shadow: none !important;
+    margin: 0 !important;
+    border: none !important;
+    width: 100% !important;
+  }
+  main {
+    padding: 0 !important;
+    max-width: none !important;
+  }
+  @page {
+    size: letter;
+    margin: 0;
+  }
+}

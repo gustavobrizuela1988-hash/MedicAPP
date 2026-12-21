@@ -1,0 +1,45 @@
+{
+  "name": "Plan",
+  "type": "object",
+  "properties": {
+    "codigo": {
+      "type": "string",
+      "description": "Identificador del m\u00f3dulo: consultorio, clinica u hospital."
+    },
+    "nombre": {
+      "type": "string"
+    },
+    "resumen": {
+      "type": "string"
+    },
+    "precio": {
+      "type": "number",
+      "description": "Mensualidad en d\u00f3lares que el propietario cobra por este m\u00f3dulo."
+    }
+  },
+  "required": [
+    "codigo"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

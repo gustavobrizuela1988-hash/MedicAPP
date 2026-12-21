@@ -1,0 +1,96 @@
+{
+  "name": "Medico",
+  "type": "object",
+  "properties": {
+    "centro_id": {
+      "type": "string"
+    },
+    "nombre_completo": {
+      "type": "string"
+    },
+    "especialidad_principal": {
+      "type": "string"
+    },
+    "especialidades_secundarias": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "colegiatura_mpps": {
+      "type": "string"
+    },
+    "consultorio_sede": {
+      "type": "string"
+    },
+    "horario": {
+      "type": "string"
+    },
+    "tarifa_consulta": {
+      "type": "number"
+    },
+    "telefono": {
+      "type": "string"
+    },
+    "correo": {
+      "type": "string"
+    },
+    "activo": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "nombre_completo"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,222 @@
+import { useEffect, useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { KeyRound, UserPlus, Users2 } from "lucide-react";
+import { base44 } from "@/api/base44Client";
+import PageHeader from "@/components/PageHeader";
+import { Button, Field, Select, TextInput } from "@/components/forms/FormField";
+import { actualizarUsuarioCentro, invitarUsuarioCentro, listarEquipoCentro } from "@/lib/plataforma-fns";
+import { useAuth } from "@/lib/AuthContext";
+import { CARGOS, nombreModulo } from "@/lib/modulos";
+
+export const Route = createFileRoute("/_authed/equipo")({ component: Equipo });
+
+function Equipo() {
+  const { user, isLoadingAuth } = useAuth();
+  const [centro, setCentro] = useState(null);
+  const [miembros, setMiembros] = useState([]);
+  const [email, setEmail] = useState("");
+  const [nombre, setNombre] = useState("");
+  const [cargo, setCargo] = useState("Recepción");
+  const [mpps, setMpps] = useState("");
+  const [mensaje, setMensaje] = useState("");
+  const [error, setError] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+
+  const listar = listarEquipoCentro;
+  const invitar = invitarUsuarioCentro;
+  const actualizar = actualizarUsuarioCentro;
+
+  const cargar = async () => {
+    setMiembros(await listar());
+  };
+
+  useEffect(() => {
+    if (isLoadingAuth) return;
+    if (!user?.centro_id) {
+      setCentro(null);
+      return;
+    }
+    base44.entities.Centro.get(user.centro_id).then(setCentro).catch(() => setCentro(null));
+    cargar();
+  }, [isLoadingAuth, user?.centro_id]);
+
+  const esResponsable =
+    user?.role === "admin" ||
+    (!!centro?.admin_email && String(centro.admin_email).toLowerCase() === String(user?.email || "").toLowerCase());
+
+  const enviar = async (e) => {
+    e.preventDefault();
+    setError("");
+    setMensaje("");
+    setOcupado(true);
+    try {
+      await invitar({
+        data: {
+          email: email.trim(),
+          nombre: nombre.trim() || undefined,
+          cargo,
+          mpps: mpps.trim() || undefined,
+        },
+      });
+      setEmail("");
+      setNombre("");
+      setMpps("");
+      setMensaje("Acceso creado. El usuario recibirá un correo para definir su contraseña y entrará directo a este centro.");
+      await cargar();
+    } catch (err) {
+      setError(err?.message || "No se pudo crear el acceso.");
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  const cambiarCargo = async (miembro, nuevo) => {
+    setError("");
+    try {
+      await actualizar({ data: { userId: miembro.id, cargo: nuevo } });
+      await cargar();
+    } catch (err) {
+      setError(err?.message || "No se pudo cambiar el cargo.");
+    }
+  };
+
+  const enviarClave = async (correo) => {
+    setError("");
+    setMensaje("");
+    try {
+      await base44.auth.resetPasswordRequest(correo);
+      setMensaje(`Enviamos un enlace para cambiar la contraseña a ${correo}.`);
+    } catch {
+      setError("No se pudo enviar el enlace de contraseña.");
+    }
+  };
+
+  if (!isLoadingAuth && !user?.centro_id) {
+    return (
+      <div className="surface mx-auto max-w-lg p-8 text-center">
+        <Users2 className="mx-auto mb-3 h-8 w-8 text-muted-foreground" />
+        <h1 className="text-lg font-semibold">Equipo del centro</h1>
+        <p className="mt-1.5 text-[13px] text-muted-foreground">
+          Su usuario no está vinculado a un centro. Pida al propietario del CRM que le asigne uno.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <PageHeader
+        eyebrow="Accesos"
+        title="Equipo del centro"
+        description="Cree los accesos de todo su personal, con su cargo y su código MPPS. Cada persona entra con su propio correo y contraseña."
+      />
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <div className="surface p-5 lg:col-span-2">
+          <h2 className="mb-3 text-[14px] font-semibold">Usuarios con acceso</h2>
+          {miembros.length === 0 ? (
+            <p className="rounded-lg bg-secondary/50 px-3 py-3 text-[12px] text-muted-foreground">
+              Todavía no hay usuarios además de usted.
+            </p>
+          ) : (
+            <ul className="divide-y divide-border">
+              {miembros.map((m) => (
+                <li key={m.id} className="py-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate text-[12.5px] font-semibold">{m.full_name || m.email}</p>
+                      <p className="truncate text-[11px] text-muted-foreground">{m.email}</p>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      {m.role === "admin" ? (
+                        <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em]">
+                          Propietario CRM
+                        </span>
+                      ) : esResponsable ? (
+                        <Select
+                          className="h-8 w-[132px] py-1 text-[11.5px]"
+                          value={m.cargo || "Recepción"}
+                          onChange={(e) => cambiarCargo(m, e.target.value)}
+                        >
+                          {CARGOS.map((c) => (
+                            <option key={c}>{c}</option>
+                          ))}
+                        </Select>
+                      ) : (
+                        <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em]">
+                          {m.cargo || "Usuario"}
+                        </span>
+                      )}
+                      {m.mpps && (
+                        <span className="rounded-full bg-primary/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-primary">
+                          {m.mpps}
+                        </span>
+                      )}
+                      <button
+                        onClick={() => enviarClave(m.email)}
+                        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10"
+                      >
+                        <KeyRound className="h-3.5 w-3.5" /> Contraseña
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {esResponsable ? (
+          <form onSubmit={enviar} className="surface space-y-3 p-5">
+            <div>
+              <h2 className="text-[14px] font-semibold">Nuevo usuario</h2>
+              <p className="mt-0.5 text-[11.5px] text-muted-foreground">
+                {centro ? `${centro.nombre} · ${nombreModulo(centro.modulo)}` : "Centro asignado"}
+              </p>
+            </div>
+            <Field label="Nombre del profesional">
+              <TextInput value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Dra. Ana Pérez" />
+            </Field>
+            <Field label="Correo electrónico">
+              <TextInput
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="ana@clinica.com"
+              />
+            </Field>
+            <Field label="Cargo">
+              <Select value={cargo} onChange={(e) => setCargo(e.target.value)}>
+                {CARGOS.map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Código MPPS" hint="Solo para médicos.">
+              <TextInput value={mpps} onChange={(e) => setMpps(e.target.value)} placeholder="MPPS 108245" />
+            </Field>
+            {error && <p className="rounded-lg bg-destructive/10 px-3 py-2 text-[11.5px] font-medium text-destructive">{error}</p>}
+            {mensaje && <p className="rounded-lg bg-primary/10 px-3 py-2 text-[11.5px] font-medium text-primary">{mensaje}</p>}
+            <Button type="submit" disabled={ocupado} className="w-full">
+              <UserPlus className="h-3.5 w-3.5" /> {ocupado ? "Creando…" : "Crear usuario"}
+            </Button>
+            <p className="text-[10.5px] leading-snug text-muted-foreground">
+              El usuario define su propia contraseña desde el correo de acceso y puede cambiarla cuando quiera.
+            </p>
+          </form>
+        ) : (
+          <div className="surface space-y-2 p-5">
+            <h2 className="text-[14px] font-semibold">Solo lectura</h2>
+            <p className="text-[11.5px] leading-relaxed text-muted-foreground">
+              Solo el responsable del centro puede crear o modificar usuarios. Pídale al administrador que le dé acceso
+              como responsable.
+            </p>
+            {error && <p className="text-[11.5px] font-medium text-destructive">{error}</p>}
+            {mensaje && <p className="text-[11.5px] font-medium text-primary">{mensaje}</p>}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

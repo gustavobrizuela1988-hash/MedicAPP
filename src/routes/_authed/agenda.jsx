@@ -1,0 +1,173 @@
+import { useEffect, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { CalendarDays, ChevronLeft, ChevronRight, MessageCircle, Plus, AlertTriangle } from "lucide-react";
+import { base44 } from "@/api/base44Client";
+import { catalogo, conReintento } from "@/lib/catalogo";
+import { filtroCentro } from "@/lib/centroActual";
+import PageHeader from "@/components/PageHeader";
+import CitaForm from "@/components/agenda/CitaForm";
+import { Button, Select } from "@/components/forms/FormField";
+import {
+  CENTRO, ESTADOS_CITA, PLANTILLA_WHATSAPP_DEFAULT, fmtFechaLarga, renderPlantilla, toISODate, waLink,
+} from "@/lib/clinica";
+
+export const Route = createFileRoute("/_authed/agenda")({ component: Agenda });
+
+function Agenda() {
+  const [fecha, setFecha] = useState(toISODate(new Date()));
+  const [citas, setCitas] = useState([]);
+  const [pacientes, setPacientes] = useState([]);
+  const [medicos, setMedicos] = useState([]);
+  const [especialidades, setEspecialidades] = useState([]);
+  const [config, setConfig] = useState(null);
+  const [formOpen, setFormOpen] = useState(false);
+
+  const cargarCitas = async () => {
+    const f = await filtroCentro();
+    const page = await conReintento(() =>
+      base44.entities.Cita.filter({ ...f, fecha_cita: fecha }, { sort: "hora_cita", limit: 100 })
+    );
+    setCitas(page?.items || []);
+  };
+
+  useEffect(() => {
+    cargarCitas();
+  }, [fecha]);
+
+  useEffect(() => {
+    Promise.all([
+      catalogo.pacientes(),
+      catalogo.medicos(),
+      catalogo.especialidades(),
+      catalogo.configuracion(),
+    ]).then(([p, m, e, c]) => {
+      setPacientes(p);
+      setMedicos(m);
+      setEspecialidades(e);
+      setConfig(c);
+    });
+  }, []);
+
+  const moverDia = (delta) => {
+    const d = new Date(fecha);
+    d.setDate(d.getDate() + delta);
+    setFecha(toISODate(d));
+  };
+
+  const cambiarEstado = async (cita, estado) => {
+    await base44.entities.Cita.update(cita.id, { estado_cita: estado });
+    cargarCitas();
+  };
+
+  const enviarWhatsApp = async (cita) => {
+    const plantilla = config?.plantilla_whatsapp || PLANTILLA_WHATSAPP_DEFAULT;
+    const mensaje = renderPlantilla(plantilla, {
+      PACIENTE: cita.paciente_nombre,
+      FECHA: fmtFechaLarga(cita.fecha_cita),
+      HORA: cita.hora_cita,
+      TIPO: cita.tipo_atencion,
+      ESPECIALIDAD: cita.especialidad,
+      MEDICO: cita.medico_nombre,
+      NOTAS: cita.notas || "",
+      TEL_DOCTOR: config?.telefono || CENTRO.telefono,
+    });
+    const url = waLink(cita.paciente_telefono, mensaje);
+    if (!url) return;
+    window.open(url, "_blank", "noopener");
+    await base44.entities.Cita.update(cita.id, { recordatorio_enviado: true });
+    cargarCitas();
+  };
+
+  return (
+    <div>
+      <PageHeader
+        eyebrow="Agenda y seguimiento"
+        title="Agenda de citas"
+        description="Recordatorios dinámicos por WhatsApp y control del estado de cada cita."
+      >
+        <Button onClick={() => setFormOpen(true)}>
+          <Plus className="h-3.5 w-3.5" /> Nueva cita
+        </Button>
+      </PageHeader>
+
+      <div className="surface mb-4 flex items-center justify-between gap-2 px-4 py-3">
+        <button onClick={() => moverDia(-1)} className="rounded-lg border border-border p-1.5 hover:bg-secondary" aria-label="Día anterior">
+          <ChevronLeft className="h-4 w-4" />
+        </button>
+        <div className="text-center">
+          <p className="text-[13.5px] font-semibold capitalize">{fmtFechaLarga(fecha)}</p>
+          <p className="text-[11px] text-muted-foreground">{citas.length} cita(s) programada(s)</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <input
+            type="date"
+            value={fecha}
+            onChange={(e) => setFecha(e.target.value)}
+            className="rounded-lg border border-border bg-card px-2 py-1.5 text-[12px]"
+          />
+          <button onClick={() => moverDia(1)} className="rounded-lg border border-border p-1.5 hover:bg-secondary" aria-label="Día siguiente">
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+
+      {citas.length === 0 ? (
+        <div className="surface flex flex-col items-center gap-2 px-4 py-14 text-center">
+          <CalendarDays className="h-7 w-7 text-muted-foreground/50" />
+          <p className="text-[13px] font-medium">Sin citas para este día</p>
+          <Button variant="outline" onClick={() => setFormOpen(true)}>Agendar una cita</Button>
+        </div>
+      ) : (
+        <ul className="space-y-2.5">
+          {citas.map((c) => (
+            <li key={c.id} className="surface p-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex min-w-0 items-start gap-3">
+                  <div className="rounded-lg bg-secondary px-2.5 py-1.5 text-center">
+                    <p className="font-mono text-[13px] font-bold text-primary">{c.hora_cita}</p>
+                    <p className="text-[9px] uppercase text-muted-foreground">{c.tipo_atencion}</p>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-1.5 truncate text-[13.5px] font-semibold">
+                      {c.paciente_nombre}
+                      {c.paciente_alergias && <AlertTriangle className="h-3.5 w-3.5 text-destructive" />}
+                    </p>
+                    <p className="truncate text-[11.5px] text-muted-foreground">
+                      {c.especialidad} · {c.medico_nombre || "Sin médico"}
+                    </p>
+                    {c.notas && <p className="mt-0.5 truncate text-[11px] text-muted-foreground/80">{c.notas}</p>}
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Select className="w-[135px]" value={c.estado_cita} onChange={(e) => cambiarEstado(c, e.target.value)}>
+                    {ESTADOS_CITA.map((e) => <option key={e}>{e}</option>)}
+                  </Select>
+                  <Button variant="outline" onClick={() => enviarWhatsApp(c)} disabled={!c.paciente_telefono}>
+                    <MessageCircle className="h-3.5 w-3.5" /> {c.recordatorio_enviado ? "Reenviar" : "Enviar WhatsApp"}
+                  </Button>
+                  <Link
+                    to="/consultas/nueva"
+                    search={{ paciente: c.paciente_id }}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-[12px] font-semibold text-primary-foreground hover:opacity-90"
+                  >
+                    Atender
+                  </Link>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <CitaForm
+        open={formOpen}
+        onOpenChange={setFormOpen}
+        pacientes={pacientes}
+        medicos={medicos}
+        especialidades={especialidades}
+        fecha={fecha}
+        onSaved={cargarCitas}
+      />
+    </div>
+  );
+}

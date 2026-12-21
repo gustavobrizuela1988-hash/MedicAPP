@@ -1,0 +1,136 @@
+import { Link, useRouterState } from "@tanstack/react-router";
+import {
+  LayoutDashboard, Users, Stethoscope, CalendarDays, ClipboardList, Receipt,
+  UserCog, SlidersHorizontal, Settings2, LogOut, BellRing, BarChart3, Building2,
+  Users2, BookOpen, HeartPulse, Wallet,
+} from "lucide-react";
+import { useAuth } from "@/lib/AuthContext";
+import useCentroActivo from "@/hooks/useCentroActivo";
+import useMarca from "@/hooks/useMarca";
+import BrandMark from "@/components/BrandMark";
+import { nombreModulo } from "@/lib/modulos";
+import { cn } from "@/lib/utils";
+
+const GRUPOS = [
+  {
+    label: "Clínica",
+    items: [
+      { to: "/", label: "Panel ejecutivo", icon: LayoutDashboard, feature: "panel" },
+      { to: "/pacientes", label: "Pacientes", icon: Users, feature: "pacientes" },
+      { to: "/consultas", label: "Consultas", icon: Stethoscope, feature: "consultas" },
+      { to: "/agenda", label: "Agenda", icon: CalendarDays, feature: "agenda" },
+      { to: "/recordatorios", label: "Recordatorios", icon: BellRing, feature: "recordatorios" },
+      { to: "/seguimiento", label: "Seguimiento y recuperación", icon: HeartPulse },
+      { to: "/ordenes", label: "Órdenes y farmacia", icon: ClipboardList, feature: "ordenes" },
+      { to: "/tratamientos", label: "Tratamientos", icon: Receipt, feature: "tratamientos" },
+      { to: "/finanzas", label: "Ingresos y egresos", icon: Wallet, feature: "finanzas" },
+      { to: "/reportes", label: "Reportes", icon: BarChart3, feature: "reportes" },
+    ],
+  },
+  {
+    label: "Configuración",
+    items: [
+      { to: "/medicos", label: "Médicos", icon: UserCog, feature: "medicos" },
+      { to: "/especialidades", label: "Especialidades", icon: SlidersHorizontal, feature: "especialidades" },
+      { to: "/equipo", label: "Equipo y accesos", icon: Users2, feature: "equipo" },
+      { to: "/ajustes", label: "Ajustes", icon: Settings2, feature: "ajustes" },
+    ],
+  },
+];
+
+const GRUPO_PLATAFORMA = {
+  label: "Propietario",
+  items: [
+    { to: "/plataforma", label: "Clientes y módulos", icon: Building2 },
+    { to: "/manual", label: "Instrucciones de uso", icon: BookOpen },
+  ],
+};
+
+export default function Sidebar({ onNavigate }) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { user, logout } = useAuth();
+  const { centro, features, esPropietario, enCentro } = useCentroActivo();
+  const { marca } = useMarca();
+
+  // El propietario vive fuera de los módulos: solo ve la base de clientes.
+  // Al entrar a un centro ve las secciones que ese centro tiene contratadas.
+  const gruposBase = esPropietario && !enCentro ? [] : GRUPOS;
+
+  const grupos = [...gruposBase, ...(esPropietario ? [GRUPO_PLATAFORMA] : [])]
+    .map((g) => ({ ...g, items: g.items.filter((i) => !i.feature || features.includes(i.feature)) }))
+    .filter((g) => g.items.length > 0);
+
+  const subtitulo = centro?.nombre || (esPropietario ? "Panel del propietario" : "CRM clínico");
+
+  return (
+    <div className="flex h-full flex-col">
+      <div className="flex items-center gap-3 px-5 pb-5 pt-6">
+        {marca?.logo_url ? (
+          <img src={marca.logo_url} alt={subtitulo} className="h-10 w-10 shrink-0 rounded-lg object-contain" />
+        ) : (
+          <BrandMark className="h-10 w-10 shrink-0" />
+        )}
+        <div className="min-w-0">
+          <p className="truncate font-heading text-[13px] font-semibold leading-tight text-foreground">
+            {marca?.nombre_comercial || marca?.nombre_centro || "MedicApp"}
+          </p>
+          <p className="truncate text-[11px] text-muted-foreground">{subtitulo}</p>
+        </div>
+      </div>
+      <div className="gold-rule mx-5" />
+
+      <nav className="flex-1 overflow-y-auto px-3 py-4">
+        {grupos.map((group) => (
+          <div key={group.label} className="mb-5">
+            <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground/70">
+              {group.label}
+            </p>
+            <ul className="space-y-0.5">
+              {group.items.map((item) => {
+                const active = item.to === "/" ? pathname === "/" : pathname.startsWith(item.to);
+                return (
+                  <li key={item.to}>
+                    <Link
+                      to={item.to}
+                      onClick={onNavigate}
+                      className={cn(
+                        "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-medium transition-all duration-200",
+                        active
+                          ? "bg-primary text-primary-foreground shadow-[0_10px_24px_-16px_rgba(15,42,45,0.9)]"
+                          : "text-foreground/70 hover:bg-secondary hover:text-foreground"
+                      )}
+                    >
+                      <item.icon
+                        className={cn(
+                          "h-[17px] w-[17px] transition-colors",
+                          active ? "text-[hsl(var(--gold))]" : "text-muted-foreground group-hover:text-primary"
+                        )}
+                      />
+                      {item.label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </nav>
+
+      <div className="border-t border-border px-4 py-4">
+        {centro && (
+          <p className="mb-2 inline-flex rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-secondary-foreground">
+            Módulo {nombreModulo(centro.modulo)}
+          </p>
+        )}
+        <p className="truncate text-[13px] font-semibold">{user?.full_name || "Equipo clínico"}</p>
+        <p className="truncate text-[11px] text-muted-foreground">{user?.email || "Sesión activa"}</p>
+        <button
+          onClick={() => logout()}
+          className="mt-3 flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+        >
+          <LogOut className="h-3.5 w-3.5" /> Cerrar sesión
+        </button>
+      </div>
+    </div>
+  );
+}

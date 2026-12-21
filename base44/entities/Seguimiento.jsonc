@@ -1,0 +1,151 @@
+{
+  "name": "Seguimiento",
+  "type": "object",
+  "properties": {
+    "centro_id": {
+      "type": "string"
+    },
+    "paciente_id": {
+      "type": "string"
+    },
+    "paciente_nombre": {
+      "type": "string"
+    },
+    "telefono": {
+      "type": "string"
+    },
+    "tipo": {
+      "type": "string",
+      "enum": [
+        "No asisti\u00f3",
+        "Control pendiente",
+        "Presupuesto sin cerrar"
+      ],
+      "enumColors": [
+        "red",
+        "yellow",
+        "blue"
+      ],
+      "default": "No asisti\u00f3"
+    },
+    "cita_id": {
+      "type": "string"
+    },
+    "tratamiento_id": {
+      "type": "string"
+    },
+    "fecha_referencia": {
+      "type": "string",
+      "format": "date"
+    },
+    "canal": {
+      "type": "string",
+      "enum": [
+        "WhatsApp",
+        "Llamada",
+        "Correo",
+        "Presencial"
+      ],
+      "enumColors": [
+        "green",
+        "blue",
+        "purple",
+        "gray"
+      ],
+      "default": "WhatsApp"
+    },
+    "resultado": {
+      "type": "string",
+      "enum": [
+        "Sin contactar",
+        "Contactado",
+        "Reprogramado",
+        "No desea continuar",
+        "Sin respuesta"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "green",
+        "red",
+        "yellow"
+      ],
+      "default": "Sin contactar"
+    },
+    "nota": {
+      "type": "string"
+    },
+    "proxima_accion": {
+      "type": "string",
+      "format": "date"
+    },
+    "estado": {
+      "type": "string",
+      "enum": [
+        "Abierto",
+        "Cerrado"
+      ],
+      "enumColors": [
+        "yellow",
+        "green"
+      ],
+      "default": "Abierto"
+    },
+    "usuario_nombre": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "paciente_nombre"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    }
+  }
+}

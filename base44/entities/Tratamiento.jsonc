@@ -1,0 +1,114 @@
+{
+  "name": "Tratamiento",
+  "type": "object",
+  "properties": {
+    "centro_id": {
+      "type": "string"
+    },
+    "paciente_id": {
+      "type": "string"
+    },
+    "paciente_nombre": {
+      "type": "string"
+    },
+    "medico_nombre": {
+      "type": "string"
+    },
+    "especialidad": {
+      "type": "string"
+    },
+    "consulta_id": {
+      "type": "string"
+    },
+    "descripcion_tratamiento": {
+      "type": "string"
+    },
+    "monto_total": {
+      "type": "number"
+    },
+    "monto_abonado": {
+      "type": "number"
+    },
+    "etapa": {
+      "type": "string",
+      "enum": [
+        "Cotizado",
+        "En Evaluaci\u00f3n",
+        "Aprobado",
+        "En Ejecuci\u00f3n",
+        "Finalizado",
+        "Rechazado"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "blue",
+        "purple",
+        "green",
+        "red"
+      ],
+      "default": "Cotizado"
+    },
+    "fecha_inicio": {
+      "type": "string",
+      "format": "date"
+    },
+    "notas": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "paciente_id",
+    "descripcion_tratamiento"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    }
+  }
+}

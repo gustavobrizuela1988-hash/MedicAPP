@@ -1,0 +1,46 @@
+{
+  "name": "User",
+  "type": "object",
+  "properties": {
+    "centro_id": {
+      "type": "string",
+      "description": "Centro asistencial al que pertenece el usuario. Lo asigna el propietario del CRM.",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "email": "__asignado_por_el_propietario__"
+          }
+        }
+      }
+    },
+    "cargo": {
+      "type": "string",
+      "description": "Funci\u00f3n del usuario dentro del centro. Se usa para identificar su puesto en las pantallas.",
+      "enum": [
+        "Administrador",
+        "M\u00e9dico",
+        "Recepci\u00f3n",
+        "Enfermer\u00eda",
+        "Laboratorio",
+        "Im\u00e1genes",
+        "Facturaci\u00f3n",
+        "Otro"
+      ],
+      "enumColors": [
+        "purple",
+        "blue",
+        "green",
+        "yellow",
+        "pink",
+        "gray",
+        "blue",
+        "gray"
+      ],
+      "default": "Recepci\u00f3n"
+    },
+    "mpps": {
+      "type": "string",
+      "description": "C\u00f3digo MPPS del profesional de la salud (Ministerio del Poder Popular para la Salud)."
+    }
+  }
+}

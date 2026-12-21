@@ -1,0 +1,137 @@
+{
+  "name": "Orden",
+  "type": "object",
+  "properties": {
+    "centro_id": {
+      "type": "string"
+    },
+    "consulta_id": {
+      "type": "string"
+    },
+    "id_consulta": {
+      "type": "string"
+    },
+    "paciente_id": {
+      "type": "string"
+    },
+    "paciente_nombre": {
+      "type": "string"
+    },
+    "paciente_cedula": {
+      "type": "string"
+    },
+    "paciente_alergias": {
+      "type": "string"
+    },
+    "especialidad": {
+      "type": "string"
+    },
+    "medico_nombre": {
+      "type": "string"
+    },
+    "medico_especialidad": {
+      "type": "string"
+    },
+    "diagnostico_cie10": {
+      "type": "string"
+    },
+    "diagnostico_descripcion": {
+      "type": "string"
+    },
+    "plan_terapeutico": {
+      "type": "string"
+    },
+    "indicaciones": {
+      "type": "string"
+    },
+    "examenes_solicitados": {
+      "type": "string"
+    },
+    "dias_reposo": {
+      "type": "number"
+    },
+    "fecha_consulta": {
+      "type": "string",
+      "format": "date"
+    },
+    "estado": {
+      "type": "string",
+      "enum": [
+        "Pendiente",
+        "En Preparaci\u00f3n",
+        "Parcial",
+        "Entregado"
+      ],
+      "enumColors": [
+        "gray",
+        "yellow",
+        "blue",
+        "green"
+      ],
+      "default": "Pendiente"
+    },
+    "documentos": {
+      "type": "array",
+      "description": "Documentos emitidos, formato tipo::fechaISO",
+      "items": {
+        "type": "string"
+      }
+    },
+    "notas_farmacia": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "consulta_id"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    }
+  }
+}

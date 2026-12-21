@@ -1,0 +1,175 @@
+import { useEffect, useMemo, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ClipboardList, FileText, Search } from "lucide-react";
+import { base44 } from "@/api/base44Client";
+import { filtroCentro } from "@/lib/centroActual";
+import PageHeader from "@/components/PageHeader";
+import { Select, TextInput } from "@/components/forms/FormField";
+import { DOC_TIPOS, ESTADOS_ORDEN, fmtFecha, parseDocumentos } from "@/lib/clinica";
+import DocumentoLink from "@/components/documentos/DocumentoLink";
+
+export const Route = createFileRoute("/_authed/ordenes")({ component: Ordenes });
+
+const ESTADO_STYLE = {
+  Pendiente: "bg-secondary text-foreground/70",
+  "En Preparación": "bg-gold-soft text-[hsl(var(--gold))]",
+  Parcial: "bg-primary/10 text-primary",
+  Entregado: "bg-primary text-primary-foreground",
+};
+
+function Ordenes() {
+  const [ordenes, setOrdenes] = useState([]);
+  const [cargando, setCargando] = useState(true);
+  const [estado, setEstado] = useState("");
+  const [q, setQ] = useState("");
+
+  const cargar = async () => {
+    const f = await filtroCentro();
+    const page = await base44.entities.Orden.filter(f, { sort: "-fecha_consulta", limit: 200 });
+    setOrdenes(page?.items || []);
+    setCargando(false);
+  };
+
+  useEffect(() => {
+    cargar();
+  }, []);
+
+  const filtradas = useMemo(() => {
+    const texto = q.trim().toLowerCase();
+    return ordenes.filter(
+      (o) =>
+        (!estado || o.estado === estado) &&
+        (!texto ||
+          [o.paciente_nombre, o.id_consulta, o.diagnostico_cie10, o.diagnostico_descripcion, o.medico_nombre].some((v) =>
+            String(v || "").toLowerCase().includes(texto)
+          ))
+    );
+  }, [ordenes, estado, q]);
+
+  const cambiarEstado = async (orden, nuevo) => {
+    await base44.entities.Orden.update(orden.id, { estado: nuevo });
+    setOrdenes((prev) => prev.map((o) => (o.id === orden.id ? { ...o, estado: nuevo } : o)));
+  };
+
+  return (
+    <div>
+      <PageHeader
+        eyebrow="Control de farmacia y órdenes"
+        title="Órdenes por consulta"
+        description="Un registro consolidado por consulta: prescripción, indicaciones, exámenes y todos los documentos emitidos."
+      />
+
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <div className="surface flex min-w-[220px] flex-1 items-center gap-2 px-3 py-2">
+          <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+          <TextInput
+            className="border-0 bg-transparent p-0 shadow-none focus:ring-0"
+            placeholder="Paciente, consulta o diagnóstico…"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+        </div>
+        <Select className="max-w-[190px]" value={estado} onChange={(e) => setEstado(e.target.value)}>
+          <option value="">Todos los estados</option>
+          {ESTADOS_ORDEN.map((e) => <option key={e}>{e}</option>)}
+        </Select>
+      </div>
+
+      {cargando ? (
+        <div className="h-40 animate-pulse rounded-2xl bg-secondary/60" />
+      ) : filtradas.length === 0 ? (
+        <div className="surface flex flex-col items-center gap-2 px-4 py-14 text-center">
+          <ClipboardList className="h-7 w-7 text-muted-foreground/50" />
+          <p className="text-[13px] font-medium">Sin órdenes registradas</p>
+          <p className="text-[12px] text-muted-foreground">Cada consulta guardada crea su orden automáticamente.</p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {filtradas.map((o) => {
+            const docs = parseDocumentos(o.documentos);
+            return (
+              <div key={o.id} className="surface p-4">
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link
+                        to="/consultas/$consultaId"
+                        params={{ consultaId: o.consulta_id }}
+                        className="font-mono text-[11px] font-semibold text-primary hover:underline"
+                      >
+                        {o.id_consulta}
+                      </Link>
+                      <span className="text-[13.5px] font-semibold">{o.paciente_nombre}</span>
+                      <span className="text-[11.5px] text-muted-foreground">{o.paciente_cedula}</span>
+                      <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold">{o.especialidad}</span>
+                      <span className="text-[11px] text-muted-foreground">{fmtFecha(o.fecha_consulta)}</span>
+                    </div>
+                    <p className="mt-1 text-[12px] text-muted-foreground">
+                      {o.diagnostico_cie10 ? `${o.diagnostico_cie10} · ` : ""}{o.diagnostico_descripcion || "Sin diagnóstico"}
+                    </p>
+                    <div className="mt-2 grid gap-2 text-[11.5px] sm:grid-cols-2">
+                      {o.plan_terapeutico && (
+                        <p className="rounded-lg bg-secondary/50 px-2.5 py-1.5">
+                          <span className="font-semibold text-primary">Rp. </span>
+                          <span className="whitespace-pre-line">{o.plan_terapeutico}</span>
+                        </p>
+                      )}
+                      {o.indicaciones && (
+                        <p className="rounded-lg bg-secondary/50 px-2.5 py-1.5">
+                          <span className="font-semibold text-primary">Ind. </span>
+                          <span className="whitespace-pre-line">{o.indicaciones}</span>
+                        </p>
+                      )}
+                      {o.examenes_solicitados && (
+                        <p className="rounded-lg bg-secondary/50 px-2.5 py-1.5">
+                          <span className="font-semibold text-primary">Exámenes: </span>{o.examenes_solicitados}
+                        </p>
+                      )}
+                      {o.dias_reposo ? (
+                        <p className="rounded-lg bg-secondary/50 px-2.5 py-1.5">
+                          <span className="font-semibold text-primary">Reposo: </span>{o.dias_reposo} días
+                        </p>
+                      ) : null}
+                    </div>
+                    {o.paciente_alergias && (
+                      <p className="mt-2 text-[11px] font-semibold text-destructive">⚠ Alergias: {o.paciente_alergias}</p>
+                    )}
+                  </div>
+
+                  <div className="shrink-0 space-y-2 lg:w-[260px]">
+                    <Select
+                      className={ESTADO_STYLE[o.estado]}
+                      value={o.estado}
+                      onChange={(e) => cambiarEstado(o, e.target.value)}
+                    >
+                      {ESTADOS_ORDEN.map((e) => <option key={e}>{e}</option>)}
+                    </Select>
+                    <div className="space-y-1">
+                      {Object.entries(DOC_TIPOS).map(([tipo, meta]) => {
+                        const emitido = docs.find((d) => d.tipo === tipo);
+                        return (
+                          <DocumentoLink
+                            key={tipo}
+                            consultaId={o.consulta_id}
+                            tipo={tipo}
+                            className="flex w-full items-center gap-1.5 rounded-md px-1.5 py-1 text-left text-[11.5px] transition-colors hover:bg-secondary"
+                          >
+                            <FileText className={`h-3 w-3 ${emitido ? "text-primary" : "text-muted-foreground/40"}`} />
+                            <span className={emitido ? "font-medium" : "text-muted-foreground"}>{meta.corto}</span>
+                            <span className="ml-auto text-[10px] text-muted-foreground">
+                              {emitido ? `Ver · ${fmtFecha(emitido.fecha)}` : "Generar y ver"}
+                            </span>
+                          </DocumentoLink>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

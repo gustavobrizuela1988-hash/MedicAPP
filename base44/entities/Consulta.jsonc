@@ -1,0 +1,257 @@
+{
+  "name": "Consulta",
+  "type": "object",
+  "properties": {
+    "centro_id": {
+      "type": "string"
+    },
+    "id_consulta": {
+      "type": "string"
+    },
+    "fecha_consulta": {
+      "type": "string",
+      "format": "date"
+    },
+    "paciente_id": {
+      "type": "string"
+    },
+    "paciente_nombre": {
+      "type": "string"
+    },
+    "paciente_cedula": {
+      "type": "string"
+    },
+    "paciente_edad": {
+      "type": "string"
+    },
+    "paciente_alergias": {
+      "type": "string"
+    },
+    "medico_id": {
+      "type": "string"
+    },
+    "medico_nombre": {
+      "type": "string"
+    },
+    "medico_especialidad": {
+      "type": "string"
+    },
+    "medico_colegiatura": {
+      "type": "string"
+    },
+    "especialidad": {
+      "type": "string"
+    },
+    "tipo_atencion": {
+      "type": "string"
+    },
+    "tension_arterial": {
+      "type": "string"
+    },
+    "frecuencia_cardiaca": {
+      "type": "number"
+    },
+    "frecuencia_respiratoria": {
+      "type": "number"
+    },
+    "temperatura": {
+      "type": "number"
+    },
+    "saturacion": {
+      "type": "number"
+    },
+    "peso_kg": {
+      "type": "number"
+    },
+    "talla_cm": {
+      "type": "number"
+    },
+    "imc": {
+      "type": "number"
+    },
+    "motivo_consulta": {
+      "type": "string"
+    },
+    "examen_fisico": {
+      "type": "string"
+    },
+    "diagnostico_cie10": {
+      "type": "string"
+    },
+    "diagnostico_descripcion": {
+      "type": "string"
+    },
+    "diagnostico_secundario": {
+      "type": "string"
+    },
+    "plan_terapeutico": {
+      "type": "string"
+    },
+    "indicaciones": {
+      "type": "string"
+    },
+    "examenes_solicitados": {
+      "type": "string"
+    },
+    "dias_reposo": {
+      "type": "number"
+    },
+    "fecha_reposo_inicio": {
+      "type": "string",
+      "format": "date"
+    },
+    "fum": {
+      "type": "string",
+      "format": "date"
+    },
+    "fpp": {
+      "type": "string",
+      "format": "date"
+    },
+    "sdg": {
+      "type": "string"
+    },
+    "formula_obstetrica": {
+      "type": "string"
+    },
+    "hallazgos_ecograficos": {
+      "type": "string"
+    },
+    "hallazgos_citologicos": {
+      "type": "string"
+    },
+    "pie_afectado": {
+      "type": "string",
+      "enum": [
+        "Derecho",
+        "Izquierdo",
+        "Ambos"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "gray"
+      ]
+    },
+    "hallazgos_ungueales": {
+      "type": "string"
+    },
+    "hallazgos_dermicos": {
+      "type": "string"
+    },
+    "hallazgos_biomecanicos": {
+      "type": "string"
+    },
+    "riesgo_podologico": {
+      "type": "string",
+      "enum": [
+        "Bajo",
+        "Moderado",
+        "Alto"
+      ],
+      "enumColors": [
+        "green",
+        "yellow",
+        "red"
+      ]
+    },
+    "pieza_dental": {
+      "type": "string"
+    },
+    "diagnostico_periodontal": {
+      "type": "string"
+    },
+    "diagnostico_endodontico": {
+      "type": "string"
+    },
+    "procedimiento_realizado": {
+      "type": "string"
+    },
+    "perimetro_cefalico": {
+      "type": "number"
+    },
+    "percentil": {
+      "type": "string"
+    },
+    "estado_vacunacion": {
+      "type": "string"
+    },
+    "representante": {
+      "type": "string"
+    },
+    "campos_personalizados": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "estado": {
+      "type": "string",
+      "enum": [
+        "Abierta",
+        "Finalizada",
+        "Anulada"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "red"
+      ],
+      "default": "Finalizada"
+    }
+  },
+  "required": [
+    "paciente_id",
+    "especialidad"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    }
+  }
+}

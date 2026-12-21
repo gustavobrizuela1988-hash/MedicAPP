@@ -1,0 +1,79 @@
+{
+  "name": "Auditoria",
+  "type": "object",
+  "properties": {
+    "centro_id": {
+      "type": "string"
+    },
+    "entidad": {
+      "type": "string"
+    },
+    "registro_id": {
+      "type": "string"
+    },
+    "accion": {
+      "type": "string",
+      "enum": [
+        "Crear",
+        "Editar",
+        "Eliminar",
+        "Exportar"
+      ],
+      "enumColors": [
+        "green",
+        "blue",
+        "red",
+        "gray"
+      ]
+    },
+    "detalle": {
+      "type": "string"
+    },
+    "usuario_nombre": {
+      "type": "string"
+    },
+    "usuario_email": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "entidad",
+    "accion"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

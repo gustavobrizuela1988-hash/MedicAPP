@@ -1,0 +1,146 @@
+{
+  "name": "Movimiento",
+  "type": "object",
+  "properties": {
+    "centro_id": {
+      "type": "string"
+    },
+    "fecha": {
+      "type": "string",
+      "format": "date"
+    },
+    "tipo": {
+      "type": "string",
+      "enum": [
+        "Ingreso",
+        "Egreso"
+      ],
+      "enumColors": [
+        "green",
+        "red"
+      ],
+      "default": "Ingreso"
+    },
+    "categoria": {
+      "type": "string",
+      "enum": [
+        "Consulta",
+        "Tratamiento",
+        "Procedimiento",
+        "Laboratorio",
+        "Im\u00e1genes",
+        "Insumos",
+        "N\u00f3mina",
+        "Alquiler",
+        "Servicios",
+        "Otros"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "pink",
+        "yellow",
+        "gray",
+        "yellow",
+        "red",
+        "red",
+        "red",
+        "gray"
+      ],
+      "default": "Consulta"
+    },
+    "concepto": {
+      "type": "string"
+    },
+    "monto": {
+      "type": "number"
+    },
+    "metodo_pago": {
+      "type": "string",
+      "enum": [
+        "Efectivo",
+        "Pago m\u00f3vil",
+        "Transferencia",
+        "Punto de venta",
+        "Zelle",
+        "Otro"
+      ],
+      "enumColors": [
+        "green",
+        "blue",
+        "blue",
+        "purple",
+        "yellow",
+        "gray"
+      ],
+      "default": "Efectivo"
+    },
+    "paciente_nombre": {
+      "type": "string"
+    },
+    "medico_nombre": {
+      "type": "string"
+    },
+    "referencia": {
+      "type": "string",
+      "description": "Documento o consulta que origin\u00f3 el movimiento"
+    },
+    "usuario_nombre": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "monto",
+    "tipo"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    }
+  }
+}

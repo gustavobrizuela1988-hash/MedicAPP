@@ -1,0 +1,132 @@
+{
+  "name": "Cita",
+  "type": "object",
+  "properties": {
+    "centro_id": {
+      "type": "string"
+    },
+    "paciente_id": {
+      "type": "string"
+    },
+    "paciente_nombre": {
+      "type": "string"
+    },
+    "paciente_telefono": {
+      "type": "string"
+    },
+    "paciente_correo": {
+      "type": "string"
+    },
+    "paciente_alergias": {
+      "type": "string"
+    },
+    "medico_id": {
+      "type": "string"
+    },
+    "medico_nombre": {
+      "type": "string"
+    },
+    "especialidad": {
+      "type": "string"
+    },
+    "fecha_cita": {
+      "type": "string",
+      "format": "date"
+    },
+    "hora_cita": {
+      "type": "string"
+    },
+    "tipo_atencion": {
+      "type": "string",
+      "enum": [
+        "Consulta",
+        "Control",
+        "Procedimiento",
+        "Emergencia"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "purple",
+        "red"
+      ]
+    },
+    "notas": {
+      "type": "string"
+    },
+    "estado_cita": {
+      "type": "string",
+      "enum": [
+        "Programada",
+        "Confirmada",
+        "Atendida",
+        "Cancelada"
+      ],
+      "enumColors": [
+        "yellow",
+        "blue",
+        "green",
+        "red"
+      ],
+      "default": "Programada"
+    },
+    "recordatorio_enviado": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "paciente_id",
+    "fecha_cita"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    },
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "data.centro_id": "{{user.data.centro_id}}"
+        }
+      ]
+    }
+  }
+}

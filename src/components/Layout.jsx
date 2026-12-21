@@ -79,9 +79,9 @@ export default function Layout() {
         <header className="no-print sticky top-0 z-40 flex items-center justify-between border-b border-border bg-background/90 px-4 py-3 backdrop-blur lg:hidden">
           <div className="flex items-center gap-2.5">
             {marca?.logo_url ? (
-              <img src={marca.logo_url} alt={nombreMarca} className="h-7 w-7 rounded-md object-contain" />
+              <img src={marca.logo_url} alt={nombreMarca} className="h-9 w-9 rounded-lg object-contain" />
             ) : (
-              <BrandMark className="h-7 w-7" />
+              <BrandMark className="h-9 w-9" />
             )}
             <div>
               <p className="font-heading text-[12.5px] font-semibold leading-none">{nombreMarca}</p>

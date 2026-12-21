@@ -29,9 +29,9 @@ function SaasWhatsapp() {
         const cfg = (p?.items || [])[0];
         if (cfg) {
           setRegistroId(cfg.id);
-          setPhoneId(cfg.phone_id || "");
-          setWabaId(cfg.waba_id || "");
-          setToken(cfg.token || "");
+          setPhoneId(String(cfg.phone_id || "").startsWith("+") ? "" : cfg.phone_id || "");
+          setWabaId(cfg.waba_id === "admin@medicapp.local" ? "" : cfg.waba_id || "");
+          setToken(cfg.token === "admin123" ? "" : cfg.token || "");
           setBridgeUrl(cfg.bridge_url || "");
           setBridgeKey(cfg.bridge_key || "");
           setInstanceName(cfg.instance_name || "medicapp");
@@ -219,9 +219,25 @@ function SaasWhatsapp() {
             </div>
           </div>
 
-          <Button type="submit" className="w-full">
-            <ShieldCheck className="h-3.5 w-3.5" /> Guardar configuración
-          </Button>
+          <div className="flex gap-2">
+            <Button type="submit" className="flex-1">
+              <ShieldCheck className="h-3.5 w-3.5" /> Guardar configuración
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setPhoneId("");
+                setWabaId("");
+                setToken("");
+                setBridgeUrl("");
+                setBridgeKey("");
+                toast.info("Campos limpiados. Ahora pega tus credenciales reales de Meta o Evolution API.");
+              }}
+            >
+              Limpiar
+            </Button>
+          </div>
         </form>
 
         <div className="space-y-5">

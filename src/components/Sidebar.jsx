@@ -131,18 +131,18 @@ export default function Sidebar({ onNavigate }) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center gap-3 px-5 pb-5 pt-6">
+      <div className="flex items-center gap-3.5 px-5 pb-5 pt-6">
         {logoActivo ? (
           <button
             type="button"
             onClick={() => setLogoPreviewOpen(true)}
             title="Haz clic para ver el logo en grande"
-            className="shrink-0 rounded-xl border border-border bg-white p-1 shadow-sm transition-transform hover:scale-105 hover:ring-2 hover:ring-primary/40"
+            className="shrink-0 rounded-2xl border border-border bg-white p-1 shadow-sm transition-transform hover:scale-105 hover:ring-2 hover:ring-primary/40"
           >
-            <img src={logoActivo} alt={tituloActivo} className="h-12 w-12 rounded-lg object-contain" />
+            <img src={logoActivo} alt={tituloActivo} className="h-16 w-16 rounded-xl object-contain" />
           </button>
         ) : (
-          <BrandMark className="h-12 w-12 shrink-0" />
+          <BrandMark className="h-16 w-16 shrink-0" />
         )}
         <div className="min-w-0">
           <p className="truncate font-heading text-[14px] font-semibold leading-tight text-foreground">

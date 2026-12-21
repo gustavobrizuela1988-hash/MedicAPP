@@ -139,10 +139,23 @@ function BandejaWhatsApp() {
     setChats((prev) => prev.map((c) => (c.id === activo.id ? { ...c, ...patch } : c)));
     if (!modoNota && activo.telefono) {
       base44.entities.ConfiguracionWhatsApp.list({ limit: 1 })
-        .then((p) => {
+        .then(async (p) => {
           const cfg = (p?.items || [])[0];
-          if (cfg?.phone_id && cfg?.token) {
-            return fetch("/api/whatsapp", {
+          if (cfg?.bridge_url) {
+            await fetch("/api/whatsapp", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                action: "send_bridge",
+                bridgeUrl: cfg.bridge_url,
+                bridgeApiKey: cfg.bridge_key,
+                instanceName: cfg.instance_name || "medicapp",
+                to: activo.telefono,
+                message: contenido,
+              }),
+            });
+          } else if (cfg?.phone_id && cfg?.token && String(cfg.token).startsWith("EAA")) {
+            await fetch("/api/whatsapp", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
@@ -152,6 +165,9 @@ function BandejaWhatsApp() {
                 message: contenido,
               }),
             });
+          } else {
+            const num = String(activo.telefono).replace(/[^\d]/g, "");
+            if (num) window.open(`https://wa.me/${num}?text=${encodeURIComponent(contenido)}`, "_blank", "noopener,noreferrer");
           }
         })
         .catch(() => {});

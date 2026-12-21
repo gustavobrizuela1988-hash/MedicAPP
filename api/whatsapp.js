@@ -44,15 +44,18 @@ export default async function handler(req, res) {
     }
 
     // Modo Oficial Meta WhatsApp Cloud API
-    if (!phoneNumberId || !accessToken) {
+    const finalPhoneId = String(phoneNumberId || process.env.META_WA_PHONE_NUMBER_ID || "").trim();
+    const finalToken = String(accessToken || process.env.META_WA_ACCESS_TOKEN || "").trim();
+
+    if (!finalPhoneId || !finalToken) {
       return res.status(400).json({ error: "Falta Phone Number ID o Access Token de Meta WhatsApp Cloud." });
     }
-    if (String(phoneNumberId).trim().startsWith("+")) {
+    if (finalPhoneId.startsWith("+")) {
       return res.status(400).json({
         error: "En 'Phone Number ID' debes colocar el ID numérico de Meta (ej. 1048291034812), NO tu número +58.",
       });
     }
-    if (!String(accessToken).trim().startsWith("EAA")) {
+    if (!finalToken.startsWith("EAA")) {
       return res.status(400).json({
         error: "El Token de Meta debe comenzar por 'EAA...'. Verifica que el navegador no haya autocompletado tu contraseña.",
       });
@@ -76,10 +79,10 @@ export default async function handler(req, res) {
           text: { preview_url: false, body: String(message || "Mensaje desde MedicApp") },
         };
 
-    const metaRes = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(String(phoneNumberId).trim())}/messages`, {
+    const metaRes = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(finalPhoneId)}/messages`, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${String(accessToken).trim()}`,
+        Authorization: `Bearer ${finalToken}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify(payload),

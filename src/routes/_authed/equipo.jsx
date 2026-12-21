@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { KeyRound, UserPlus, Users2 } from "lucide-react";
+import { Check, KeyRound, UserPlus, Users2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import PageHeader from "@/components/PageHeader";
 import { Button, Field, Select, TextInput } from "@/components/forms/FormField";
+import { PasswordInput } from "@/components/ui/password-input";
+import CambiarClaveDialog from "@/components/auth/CambiarClaveDialog";
 import { actualizarUsuarioCentro, invitarUsuarioCentro, listarEquipoCentro } from "@/lib/plataforma-fns";
 import { useAuth } from "@/lib/AuthContext";
-import { CARGOS, nombreModulo } from "@/lib/modulos";
+import { CARGOS, FEATURES, featuresDe, nombreModulo, permisosPorCargo } from "@/lib/modulos";
 
 export const Route = createFileRoute("/_authed/equipo")({ component: Equipo });
 
@@ -18,10 +20,12 @@ function Equipo() {
   const [clave, setClave] = useState("Medic2026!");
   const [nombre, setNombre] = useState("");
   const [cargo, setCargo] = useState("Recepción");
+  const [permisos, setPermisos] = useState(() => permisosPorCargo("Recepción", centro?.modulo));
   const [mpps, setMpps] = useState("");
   const [mensaje, setMensaje] = useState("");
   const [error, setError] = useState("");
   const [ocupado, setOcupado] = useState(false);
+  const [claveTarget, setClaveTarget] = useState(null);
 
   const listar = listarEquipoCentro;
   const invitar = invitarUsuarioCentro;
@@ -41,6 +45,21 @@ function Equipo() {
     cargar();
   }, [isLoadingAuth, user?.centro_id]);
 
+  useEffect(() => {
+    if (centro?.modulo) {
+      setPermisos(permisosPorCargo(cargo, centro.modulo));
+    }
+  }, [centro?.modulo]);
+
+  const delModulo = featuresDe(centro?.modulo);
+  const cambiarCargoForm = (nuevoCargo) => {
+    setCargo(nuevoCargo);
+    setPermisos(permisosPorCargo(nuevoCargo, centro?.modulo));
+  };
+  const togglePermiso = (feat) => {
+    setPermisos((prev) => (prev.includes(feat) ? prev.filter((x) => x !== feat) : [...prev, feat]));
+  };
+
   const esResponsable =
     user?.role === "admin" ||
     (!!centro?.admin_email && String(centro.admin_email).toLowerCase() === String(user?.email || "").toLowerCase());
@@ -57,6 +76,7 @@ function Equipo() {
           password: clave.trim() || "Medic2026!",
           nombre: nombre.trim() || undefined,
           cargo,
+          permisos,
           mpps: mpps.trim() || undefined,
         },
       });
@@ -76,22 +96,17 @@ function Equipo() {
   const cambiarCargo = async (miembro, nuevo) => {
     setError("");
     try {
-      await actualizar({ data: { userId: miembro.id, cargo: nuevo } });
+      await actualizar({
+        data: { userId: miembro.id, cargo: nuevo, permisos: permisosPorCargo(nuevo, centro?.modulo) },
+      });
       await cargar();
     } catch (err) {
       setError(err?.message || "No se pudo cambiar el cargo.");
     }
   };
 
-  const enviarClave = async (correo) => {
-    setError("");
-    setMensaje("");
-    try {
-      await base44.auth.resetPasswordRequest(correo);
-      setMensaje(`Enviamos un enlace para cambiar la contraseña a ${correo}.`);
-    } catch {
-      setError("No se pudo enviar el enlace de contraseña.");
-    }
+  const enviarClave = (miembro) => {
+    setClaveTarget(miembro);
   };
 
   if (!isLoadingAuth && !user?.centro_id) {
@@ -156,7 +171,7 @@ function Equipo() {
                         </span>
                       )}
                       <button
-                        onClick={() => enviarClave(m.email)}
+                        onClick={() => enviarClave(m)}
                         className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10"
                       >
                         <KeyRound className="h-3.5 w-3.5" /> Contraseña
@@ -190,14 +205,14 @@ function Equipo() {
               />
             </Field>
             <Field label="Contraseña inicial">
-              <TextInput
+              <PasswordInput
                 value={clave}
                 onChange={(e) => setClave(e.target.value)}
                 placeholder="Medic2026!"
               />
             </Field>
             <Field label="Cargo">
-              <Select value={cargo} onChange={(e) => setCargo(e.target.value)}>
+              <Select value={cargo} onChange={(e) => cambiarCargoForm(e.target.value)}>
                 {CARGOS.map((c) => (
                   <option key={c}>{c}</option>
                 ))}
@@ -206,6 +221,27 @@ function Equipo() {
             <Field label="Código MPPS" hint="Solo para médicos.">
               <TextInput value={mpps} onChange={(e) => setMpps(e.target.value)} placeholder="MPPS 108245" />
             </Field>
+            <div>
+              <p className="field-label mb-1.5">Permisos según su labor</p>
+              <div className="flex flex-wrap gap-1.5">
+                {delModulo.map((feat) => {
+                  const activo = permisos.includes(feat);
+                  return (
+                    <button
+                      type="button"
+                      key={feat}
+                      onClick={() => togglePermiso(feat)}
+                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-medium transition-colors ${
+                        activo ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:bg-secondary"
+                      }`}
+                    >
+                      {activo && <Check className="h-3 w-3" />}
+                      {FEATURES[feat] || feat}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
             {error && <p className="rounded-lg bg-destructive/10 px-3 py-2 text-[11.5px] font-medium text-destructive">{error}</p>}
             {mensaje && <p className="rounded-lg bg-primary/10 px-3 py-2 text-[11.5px] font-medium text-primary">{mensaje}</p>}
             <Button type="submit" disabled={ocupado} className="w-full">
@@ -227,6 +263,13 @@ function Equipo() {
           </div>
         )}
       </div>
+      <CambiarClaveDialog
+        open={Boolean(claveTarget)}
+        onOpenChange={(v) => { if (!v) setClaveTarget(null); }}
+        targetUser={claveTarget}
+        isSelf={false}
+        onSaved={cargar}
+      />
     </div>
   );
 }

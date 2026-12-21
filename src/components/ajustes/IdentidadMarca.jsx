@@ -37,7 +37,7 @@ export default function IdentidadMarca({ form, set }) {
 
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Nombre comercial" className="sm:col-span-2" hint="Aparece como título en documentos y panel.">
-          <TextInput value={form.nombre_comercial || ""} onChange={set("nombre_comercial")} placeholder="Clínica La Costa" />
+          <TextInput value={form.nombre_comercial || ""} onChange={set("nombre_comercial")} placeholder="Ej: Clínica Salud Integral" />
         </Field>
         <Field label="Correo del centro">
           <TextInput value={form.correo || ""} onChange={set("correo")} placeholder="contacto@clinica.com" />

@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import { KeyRound, UserMinus, UserPlus } from "lucide-react";
+import { Check, KeyRound, UserMinus, UserPlus } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button, Field, Select, TextInput } from "@/components/forms/FormField";
+import { PasswordInput } from "@/components/ui/password-input";
+import CambiarClaveDialog from "@/components/auth/CambiarClaveDialog";
 import { base44 } from "@/api/base44Client";
 import { asignarCentroAUsuario, crearUsuarioCentro } from "@/lib/plataforma-fns";
 import { limpiarCentroCache } from "@/lib/centroActual";
-import { CARGOS } from "@/lib/modulos";
+import { CARGOS, FEATURES, featuresDe, permisosPorCargo } from "@/lib/modulos";
 
 // El propietario crea y administra las cuentas de un centro cliente:
 // nombre, correo, cargo y código MPPS del profesional.
@@ -15,10 +17,12 @@ export default function AccesoCentroDialog({ open, onOpenChange, centro }) {
   const [correo, setCorreo] = useState("");
   const [clave, setClave] = useState("Medic2026!");
   const [cargo, setCargo] = useState("Administrador");
+  const [permisos, setPermisos] = useState(() => permisosPorCargo("Administrador", centro?.modulo));
   const [mpps, setMpps] = useState("");
   const [elegido, setElegido] = useState("");
   const [mensaje, setMensaje] = useState("");
   const [ocupado, setOcupado] = useState(false);
+  const [claveTarget, setClaveTarget] = useState(null);
   const asignar = asignarCentroAUsuario;
   const crear = crearUsuarioCentro;
 
@@ -34,10 +38,20 @@ export default function AccesoCentroDialog({ open, onOpenChange, centro }) {
       setNombre("");
       setMpps("");
       setCargo("Administrador");
+      setPermisos(permisosPorCargo("Administrador", centro?.modulo));
       setElegido("");
       cargar();
     }
-  }, [open]);
+  }, [open, centro?.modulo]);
+
+  const delModulo = featuresDe(centro?.modulo);
+  const cambiarCargoForm = (nuevoCargo) => {
+    setCargo(nuevoCargo);
+    setPermisos(permisosPorCargo(nuevoCargo, centro?.modulo));
+  };
+  const togglePermiso = (feat) => {
+    setPermisos((prev) => (prev.includes(feat) ? prev.filter((x) => x !== feat) : [...prev, feat]));
+  };
 
   const miembros = usuarios.filter((u) => centro?.id && u.centro_id === centro.id);
   const libres = usuarios.filter((u) => !u.centro_id);
@@ -57,6 +71,7 @@ export default function AccesoCentroDialog({ open, onOpenChange, centro }) {
           password: clave.trim() || "Medic2026!",
           nombre: nombre.trim() || undefined,
           cargo,
+          permisos,
           mpps: mpps.trim() || undefined,
           centroId: centro.id,
         },
@@ -92,14 +107,8 @@ export default function AccesoCentroDialog({ open, onOpenChange, centro }) {
     }
   };
 
-  const enviarClave = async (email) => {
-    setMensaje("");
-    try {
-      await base44.auth.resetPasswordRequest(email);
-      setMensaje(`Enviamos un enlace para cambiar la contraseña a ${email}.`);
-    } catch {
-      setMensaje("No se pudo enviar el enlace de contraseña.");
-    }
+  const enviarClave = (u) => {
+    setClaveTarget(u);
   };
 
   const quitar = async (userId) => {
@@ -138,14 +147,14 @@ export default function AccesoCentroDialog({ open, onOpenChange, centro }) {
                 />
               </Field>
               <Field label="Contraseña inicial">
-                <TextInput
+                <PasswordInput
                   value={clave}
                   onChange={(e) => setClave(e.target.value)}
                   placeholder="Medic2026!"
                 />
               </Field>
               <Field label="Cargo">
-                <Select value={cargo} onChange={(e) => setCargo(e.target.value)}>
+                <Select value={cargo} onChange={(e) => cambiarCargoForm(e.target.value)}>
                   {CARGOS.map((c) => (
                     <option key={c}>{c}</option>
                   ))}
@@ -154,6 +163,27 @@ export default function AccesoCentroDialog({ open, onOpenChange, centro }) {
               <Field label="Código MPPS" hint="Solo para médicos.">
                 <TextInput value={mpps} onChange={(e) => setMpps(e.target.value)} placeholder="MPPS 108245" />
               </Field>
+              <div className="sm:col-span-2">
+                <p className="field-label mb-1.5">Permisos según su labor (módulo del centro)</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {delModulo.map((feat) => {
+                    const activo = permisos.includes(feat);
+                    return (
+                      <button
+                        type="button"
+                        key={feat}
+                        onClick={() => togglePermiso(feat)}
+                        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                          activo ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:bg-secondary"
+                        }`}
+                      >
+                        {activo && <Check className="h-3 w-3" />}
+                        {FEATURES[feat] || feat}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
             <Button onClick={crearUsuario} disabled={ocupado} className="mt-2 w-full">
               <UserPlus className="h-3.5 w-3.5" /> Crear usuario y enviar acceso
@@ -177,7 +207,7 @@ export default function AccesoCentroDialog({ open, onOpenChange, centro }) {
                       </span>
                       <div className="flex shrink-0 items-center gap-1">
                         <button
-                          onClick={() => enviarClave(u.email)}
+                          onClick={() => enviarClave(u)}
                           className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10"
                         >
                           <KeyRound className="h-3.5 w-3.5" /> Contraseña
@@ -234,6 +264,13 @@ export default function AccesoCentroDialog({ open, onOpenChange, centro }) {
           </p>
         </div>
       </DialogContent>
+      <CambiarClaveDialog
+        open={Boolean(claveTarget)}
+        onOpenChange={(v) => { if (!v) setClaveTarget(null); }}
+        targetUser={claveTarget}
+        isSelf={false}
+        onSaved={cargar}
+      />
     </Dialog>
   );
 }

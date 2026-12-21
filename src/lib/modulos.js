@@ -30,8 +30,8 @@ export const MODULOS = {
     id: "consultorio",
     nombre: "Consultorio Esencial",
     precio: 29,
-    resumen: "Un profesional o consultorio pequeño: agenda, historia clínica y documentos.",
-    features: ["panel", "pacientes", "consultas", "agenda", "recordatorios", "finanzas", "ajustes"],
+    resumen: "Un profesional o consultorio pequeño: agenda, historia clínica, equipo y documentos.",
+    features: ["panel", "pacientes", "consultas", "agenda", "recordatorios", "equipo", "finanzas", "ajustes"],
   },
   clinica: {
     id: "clinica",
@@ -60,6 +60,23 @@ export const MODULO_IDS = Object.keys(MODULOS);
 export const TODAS_LAS_FEATURES = Array.from(
   new Set(Object.values(MODULOS).flatMap((m) => m.features))
 );
+
+export const PERMISOS_POR_CARGO = {
+  Administrador: TODAS_LAS_FEATURES,
+  Médico: ["panel", "pacientes", "consultas", "agenda", "recordatorios", "ordenes", "tratamientos"],
+  Recepción: ["panel", "pacientes", "agenda", "recordatorios"],
+  Enfermería: ["panel", "pacientes", "consultas", "agenda", "recordatorios"],
+  Laboratorio: ["panel", "pacientes", "ordenes"],
+  Imágenes: ["panel", "pacientes", "ordenes"],
+  Facturación: ["panel", "pacientes", "tratamientos", "finanzas"],
+  Otro: ["panel", "pacientes", "agenda"],
+};
+
+export function permisosPorCargo(cargo, modulo) {
+  const base = PERMISOS_POR_CARGO[cargo] || PERMISOS_POR_CARGO.Otro;
+  const delModulo = featuresDe(modulo);
+  return delModulo.filter((f) => base.includes(f));
+}
 
 export function featuresDe(modulo) {
   return MODULOS[modulo]?.features || TODAS_LAS_FEATURES;

@@ -1,10 +1,9 @@
 export const CENTRO = {
-  nombre: "CENTRO MÉDICO LA COSTA C.A.",
-  rif: "J-505372025",
-  telefono: "0412-1465902",
-  instagram: "@Centromodico.lacosta",
-  direccion:
-    "Ctra. Nacional Morón Coro, Edif. Doña Benita, PB Local 01, Sector Centro Yacaral, Edo. Falcón",
+  nombre: "MedicApp · Centro Clínico",
+  rif: "",
+  telefono: "",
+  instagram: "",
+  direccion: "",
 };
 
 export const DOC_TIPOS = {
@@ -165,4 +164,4 @@ export async function nextCode(entityApi, campo, prefijo, digits = 3) {
   return `${prefijo}-${String(max + 1).padStart(digits, "0")}`;
 }
 
-export const PLANTILLA_WHATSAPP_DEFAULT = `Hola {PACIENTE}, le saluda {MEDICO} del Centro Médico La Costa. Le recordamos su cita de {ESPECIALIDAD} el {FECHA} a las {HORA} ({TIPO}). {NOTAS} Para confirmar escriba a {TEL_DOCTOR}.`;
+export const PLANTILLA_WHATSAPP_DEFAULT = `Hola {PACIENTE}, le saluda {MEDICO}. Le recordamos su cita de {ESPECIALIDAD} el {FECHA} a las {HORA} ({TIPO}). {NOTAS} Para confirmar escriba a {TEL_DOCTOR}.`;

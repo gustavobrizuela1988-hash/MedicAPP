@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   LayoutDashboard, Users, Stethoscope, CalendarDays, ClipboardList, Receipt,
   UserCog, SlidersHorizontal, Settings2, LogOut, BellRing, BarChart3, Building2,
-  Users2, BookOpen, HeartPulse, Wallet,
+  Users2, BookOpen, HeartPulse, Wallet, KeyRound,
 } from "lucide-react";
+import CambiarClaveDialog from "@/components/auth/CambiarClaveDialog";
 import { useAuth } from "@/lib/AuthContext";
 import useCentroActivo from "@/hooks/useCentroActivo";
 import useMarca from "@/hooks/useMarca";
@@ -51,6 +53,7 @@ export default function Sidebar({ onNavigate }) {
   const { user, logout } = useAuth();
   const { centro, features, esPropietario, enCentro } = useCentroActivo();
   const { marca } = useMarca();
+  const [claveOpen, setClaveOpen] = useState(false);
 
   // El propietario vive fuera de los módulos: solo ve la base de clientes.
   // Al entrar a un centro ve las secciones que ese centro tiene contratadas.
@@ -117,19 +120,37 @@ export default function Sidebar({ onNavigate }) {
       </nav>
 
       <div className="border-t border-border px-4 py-4">
-        {centro && (
-          <p className="mb-2 inline-flex rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-secondary-foreground">
-            Módulo {nombreModulo(centro.modulo)}
-          </p>
-        )}
+        <div className="mb-2 flex flex-wrap gap-1">
+          {esPropietario ? (
+            <span className="inline-flex rounded-full bg-primary/12 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-primary">
+              Propietario del CRM
+            </span>
+          ) : user?.cargo ? (
+            <span className="inline-flex rounded-full bg-primary/12 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-primary">
+              {user.cargo}
+            </span>
+          ) : null}
+          {centro && (
+            <span className="inline-flex rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-secondary-foreground">
+              Módulo {nombreModulo(centro.modulo)}
+            </span>
+          )}
+        </div>
         <p className="truncate text-[13px] font-semibold">{user?.full_name || "Equipo clínico"}</p>
         <p className="truncate text-[11px] text-muted-foreground">{user?.email || "Sesión activa"}</p>
         <button
-          onClick={() => logout()}
+          onClick={() => setClaveOpen(true)}
           className="mt-3 flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+        >
+          <KeyRound className="h-3.5 w-3.5" /> Cambiar contraseña
+        </button>
+        <button
+          onClick={() => logout()}
+          className="mt-1 flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
         >
           <LogOut className="h-3.5 w-3.5" /> Cerrar sesión
         </button>
+        <CambiarClaveDialog open={claveOpen} onOpenChange={setClaveOpen} targetUser={user} isSelf />
       </div>
     </div>
   );

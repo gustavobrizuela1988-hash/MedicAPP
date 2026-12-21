@@ -9,6 +9,7 @@ import AccesoCentroDialog from "@/components/plataforma/AccesoCentroDialog";
 import LimpiarCentroDialog from "@/components/plataforma/LimpiarCentroDialog";
 import DemoLinkDialog from "@/components/plataforma/DemoLinkDialog";
 import PlanForm from "@/components/plataforma/PlanForm";
+import CambiarClaveDialog from "@/components/auth/CambiarClaveDialog";
 import { entrarAlCentro } from "@/lib/centroActual";
 import { conReintento, invalidarCatalogo } from "@/lib/catalogo";
 import { cargarPlanes, precioDe } from "@/lib/planes";
@@ -42,7 +43,7 @@ function Plataforma() {
   const [limpiar, setLimpiar] = useState(null);
   const [demo, setDemo] = useState(null);
   const [planEdit, setPlanEdit] = useState(null);
-  const [claveMsg, setClaveMsg] = useState("");
+  const [claveOpen, setClaveOpen] = useState(false);
   const [planes, setPlanes] = useState(() =>
     MODULO_IDS.map((id) => ({
       codigo: id,
@@ -97,16 +98,6 @@ function Plataforma() {
     .filter((c) => c.estado !== "Suspendido")
     .reduce((total, c) => total + (Number(c.mensualidad) || precioDe(planes, c.modulo)), 0);
 
-  const cambiarMiClave = async () => {
-    setClaveMsg("");
-    try {
-      await base44.auth.resetPasswordRequest(user.email);
-      setClaveMsg("Le enviamos un enlace para crear una nueva contraseña.");
-    } catch {
-      setClaveMsg("No se pudo enviar el enlace. Intente de nuevo.");
-    }
-  };
-
   const cambiarEstado = async (centro) => {
     const siguiente = centro.estado === "Suspendido" ? "Activo" : "Suspendido";
     await base44.entities.Centro.update(centro.id, { estado: siguiente });
@@ -120,7 +111,7 @@ function Plataforma() {
         title="Clientes y módulos"
         description="Registre cada centro cliente, cree sus usuarios, ajuste el precio de cada módulo y entre a su CRM cuando lo necesite."
       >
-        <Button variant="outline" onClick={cambiarMiClave}>
+        <Button variant="outline" onClick={() => setClaveOpen(true)}>
           <KeyRound className="h-3.5 w-3.5" /> Mi contraseña
         </Button>
         <Link
@@ -133,8 +124,6 @@ function Plataforma() {
           <Plus className="h-3.5 w-3.5" /> Nuevo centro
         </Button>
       </PageHeader>
-
-      {claveMsg && <p className="mb-4 rounded-lg bg-primary/10 px-3 py-2 text-[11.5px] font-medium text-primary">{claveMsg}</p>}
 
       <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {[
@@ -309,6 +298,7 @@ function Plataforma() {
         centro={limpiar}
         onDone={cargar}
       />
+      <CambiarClaveDialog open={claveOpen} onOpenChange={setClaveOpen} targetUser={user} isSelf />
     </div>
   );
 }

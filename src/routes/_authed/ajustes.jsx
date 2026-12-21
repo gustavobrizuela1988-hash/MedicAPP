@@ -171,7 +171,7 @@ function Ajustes() {
           <h2 className="mb-3 text-[14px] font-semibold">Identidad de la clínica</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Nombre del centro" className="sm:col-span-2">
-              <TextInput value={form.nombre_centro} onChange={set("nombre_centro")} placeholder="CENTRO MÉDICO LA COSTA C.A." />
+              <TextInput value={form.nombre_centro} onChange={set("nombre_centro")} placeholder="Ej: Clínica Salud Integral C.A." />
             </Field>
             <Field label="Nombre del propietario / responsable" className="sm:col-span-2" hint="Se imprime en el pie de cada PDF.">
               <TextInput
@@ -187,7 +187,7 @@ function Ajustes() {
               <TextInput value={form.telefono} onChange={set("telefono")} placeholder="0412-1465902" />
             </Field>
             <Field label="Instagram">
-              <TextInput value={form.instagram} onChange={set("instagram")} placeholder="@Centromodico.lacosta" />
+              <TextInput value={form.instagram} onChange={set("instagram")} placeholder="@miclinica" />
             </Field>
             <Field label="URL del logo (opcional)">
               <TextInput value={form.logo_url} onChange={set("logo_url")} placeholder="https://…" />

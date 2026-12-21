@@ -41,6 +41,7 @@ export async function crearUsuarioCentro({ data }) {
       role: "user",
       cargo: data.cargo || "Administrador",
       mpps: data.mpps || "",
+      permisos: Array.isArray(data.permisos) ? data.permisos : undefined,
       centro_id: data.centroId,
     });
   } else {
@@ -50,6 +51,7 @@ export async function crearUsuarioCentro({ data }) {
       ...(data.nombre ? { full_name: data.nombre } : {}),
       ...(data.cargo ? { cargo: data.cargo } : {}),
       ...(data.mpps ? { mpps: data.mpps } : {}),
+      ...(Array.isArray(data.permisos) ? { permisos: data.permisos } : {}),
     });
   }
   await crearFichaMedico({
@@ -86,6 +88,7 @@ export async function actualizarUsuarioCentro({ data }) {
   if (data.nombre !== undefined) cambios.full_name = data.nombre;
   if (data.cargo !== undefined) cambios.cargo = data.cargo;
   if (data.mpps !== undefined) cambios.mpps = data.mpps;
+  if (Array.isArray(data.permisos)) cambios.permisos = data.permisos;
   if (esPropietario && data.centroId !== undefined) cambios.centro_id = data.centroId;
   if (!Object.keys(cambios).length) return { ok: true };
 
@@ -108,6 +111,7 @@ export async function listarEquipoCentro() {
       role: u.role,
       cargo: u.cargo || "",
       mpps: u.mpps || "",
+      permisos: Array.isArray(u.permisos) ? u.permisos : null,
     }));
 }
 
@@ -137,6 +141,7 @@ export async function invitarUsuarioCentro({ data }) {
       ...(data.nombre ? { full_name: data.nombre } : {}),
       ...(data.cargo ? { cargo: data.cargo } : {}),
       ...(data.mpps ? { mpps: data.mpps } : {}),
+      ...(Array.isArray(data.permisos) ? { permisos: data.permisos } : {}),
     });
   } else {
     await base44.entities.User.create({
@@ -146,6 +151,7 @@ export async function invitarUsuarioCentro({ data }) {
       role: "user",
       cargo: data.cargo || "Recepción",
       mpps: data.mpps || "",
+      permisos: Array.isArray(data.permisos) ? data.permisos : undefined,
       centro_id: centroId,
     });
   }

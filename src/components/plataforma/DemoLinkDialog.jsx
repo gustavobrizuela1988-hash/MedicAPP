@@ -118,7 +118,7 @@ export default function DemoLinkDialog({ centro, onOpenChange, onSaved }) {
               <TextInput
                 value={codigo}
                 onChange={(e) => setCodigo(e.target.value)}
-                placeholder="clinica-la-costa"
+                placeholder="mi-clinica"
               />
               <Button type="button" variant="outline" onClick={generar}>
                 <Sparkles className="h-3.5 w-3.5" /> Generar

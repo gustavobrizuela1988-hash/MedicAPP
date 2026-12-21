@@ -47,9 +47,18 @@ export default function useCentroActivo() {
 
   const esPropietario = user?.role === "admin";
   let features;
-  if (!esPropietario) features = featuresDe(centro?.modulo);
-  else if (!enCentro) features = [];
-  else features = centro ? featuresDe(centro.modulo) : TODAS_LAS_FEATURES;
+  if (!esPropietario) {
+    const delModulo = featuresDe(centro?.modulo);
+    if (user?.cargo !== "Administrador" && Array.isArray(user?.permisos) && user.permisos.length > 0) {
+      features = delModulo.filter((f) => user.permisos.includes(f));
+    } else {
+      features = delModulo;
+    }
+  } else if (!enCentro) {
+    features = [];
+  } else {
+    features = centro ? featuresDe(centro.modulo) : TODAS_LAS_FEATURES;
+  }
 
   return { centro, cargando, esPropietario, enCentro, features, user };
 }

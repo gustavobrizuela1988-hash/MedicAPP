@@ -3,6 +3,7 @@ import { Outlet, useNavigate } from "@tanstack/react-router";
 import { Menu, ShieldCheck, X } from "lucide-react";
 import Sidebar from "@/components/Sidebar";
 import BrandMark from "@/components/BrandMark";
+import DrHelpWidget from "@/components/DrHelpWidget";
 import useCentroActivo from "@/hooks/useCentroActivo";
 import useMarca from "@/hooks/useMarca";
 import { centroOperacion, salirDelCentro } from "@/lib/centroActual";
@@ -91,6 +92,7 @@ export default function Layout() {
           <Outlet />
         </main>
       </div>
+      <DrHelpWidget />
     </div>
   );
 }

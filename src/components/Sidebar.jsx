@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   LayoutDashboard, Users, Stethoscope, CalendarDays, ClipboardList, Receipt,
   UserCog, SlidersHorizontal, Settings2, LogOut, BellRing, BarChart3, Building2,
-  Users2, BookOpen, HeartPulse, Wallet, KeyRound,
+  Users2, HeartPulse, Wallet, KeyRound, LifeBuoy,
 } from "lucide-react";
+import { base44 } from "@/api/base44Client";
 import CambiarClaveDialog from "@/components/auth/CambiarClaveDialog";
 import { useAuth } from "@/lib/AuthContext";
 import useCentroActivo from "@/hooks/useCentroActivo";
@@ -36,6 +37,7 @@ const GRUPOS = [
       { to: "/especialidades", label: "Especialidades", icon: SlidersHorizontal, feature: "especialidades" },
       { to: "/equipo", label: "Equipo y accesos", icon: Users2, feature: "equipo" },
       { to: "/ajustes", label: "Ajustes", icon: Settings2, feature: "ajustes" },
+      { to: "/tickets", label: "Soporte y tickets", icon: LifeBuoy },
     ],
   },
 ];
@@ -44,7 +46,7 @@ const GRUPO_PLATAFORMA = {
   label: "Propietario",
   items: [
     { to: "/plataforma", label: "Clientes y módulos", icon: Building2 },
-    { to: "/manual", label: "Instrucciones de uso", icon: BookOpen },
+    { to: "/tickets", label: "Tickets de soporte", icon: LifeBuoy, badgeKey: "tickets" },
   ],
 };
 
@@ -54,12 +56,24 @@ export default function Sidebar({ onNavigate }) {
   const { centro, features, esPropietario, enCentro } = useCentroActivo();
   const { marca } = useMarca();
   const [claveOpen, setClaveOpen] = useState(false);
+  const [ticketsAbiertos, setTicketsAbiertos] = useState(0);
 
-  // El propietario vive fuera de los módulos: solo ve la base de clientes.
-  // Al entrar a un centro ve las secciones que ese centro tiene contratadas.
+  useEffect(() => {
+    if (!esPropietario) return;
+    const cargarTickets = () =>
+      base44.entities.Ticket.count({ estado: { $ne: "Resuelto" } })
+        .then(setTicketsAbiertos)
+        .catch(() => {});
+    cargarTickets();
+    window.addEventListener("medicapp:tickets-cambio", cargarTickets);
+    return () => window.removeEventListener("medicapp:tickets-cambio", cargarTickets);
+  }, [esPropietario]);
+
+  // El propietario vive fuera de los módulos: solo ve la base de clientes y tickets.
+  // Al entrar a un centro ve únicamente la vista del cliente (sin menú de propietario).
   const gruposBase = esPropietario && !enCentro ? [] : GRUPOS;
 
-  const grupos = [...gruposBase, ...(esPropietario ? [GRUPO_PLATAFORMA] : [])]
+  const grupos = [...gruposBase, ...(esPropietario && !enCentro ? [GRUPO_PLATAFORMA] : [])]
     .map((g) => ({ ...g, items: g.items.filter((i) => !i.feature || features.includes(i.feature)) }))
     .filter((g) => g.items.length > 0);
 
@@ -113,7 +127,12 @@ export default function Sidebar({ onNavigate }) {
                           active ? "text-[hsl(var(--gold))]" : "text-muted-foreground group-hover:text-primary"
                         )}
                       />
-                      {item.label}
+                      <span className="flex-1">{item.label}</span>
+                      {item.badgeKey === "tickets" && ticketsAbiertos > 0 && (
+                        <span className="rounded-full bg-destructive px-1.5 py-0.5 text-[10px] font-bold text-destructive-foreground">
+                          {ticketsAbiertos}
+                        </span>
+                      )}
                     </Link>
                   </li>
                 );

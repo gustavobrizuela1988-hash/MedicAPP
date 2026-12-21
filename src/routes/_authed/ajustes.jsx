@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Download, ExternalLink, KeyRound, Save, Upload, ShieldCheck, UserRound } from "lucide-react";
+import { Download, KeyRound, Save, Upload, ShieldCheck, UserRound } from "lucide-react";
+import useCentroActivo from "@/hooks/useCentroActivo";
+import CambiarClaveDialog from "@/components/auth/CambiarClaveDialog";
 import { base44 } from "@/api/base44Client";
 import { catalogo, invalidarCatalogo } from "@/lib/catalogo";
 import PageHeader from "@/components/PageHeader";
@@ -44,6 +46,8 @@ function Ajustes() {
   const [mensaje, setMensaje] = useState("");
   const fileRef = useRef(null);
   const { user, refresh } = useAuth();
+  const { esPropietario, enCentro } = useCentroActivo();
+  const [claveOpen, setClaveOpen] = useState(false);
   const [nombrePerfil, setNombrePerfil] = useState("");
   const [mppsPerfil, setMppsPerfil] = useState("");
   const [perfilMsg, setPerfilMsg] = useState("");
@@ -272,28 +276,11 @@ function Ajustes() {
         </section>
 
         <section className="surface p-5">
-          <h2 className="mb-3 text-[14px] font-semibold">Interoperabilidad y referencias</h2>
-          <div className="space-y-2">
-            {[
-              { nombre: "Arboreal Omni Scale Flow", url: "https://arboreal-omni-scale-flow.base44.app", desc: "Flujos y escalas clínicas de referencia" },
-              { nombre: "MedicApp (consulta externa)", url: "https://medicapp-o8o.caffeine.xyz", desc: "Módulos clínicos y farmacéuticos" },
-            ].map((i) => (
-              <a
-                key={i.url}
-                href={i.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-between gap-2 rounded-xl border border-border px-3 py-2.5 transition-colors hover:bg-secondary/50"
-              >
-                <span className="min-w-0">
-                  <span className="block truncate text-[12.5px] font-semibold">{i.nombre}</span>
-                  <span className="text-[11px] text-muted-foreground">{i.desc}</span>
-                </span>
-                <ExternalLink className="h-3.5 w-3.5 shrink-0 text-primary" />
-              </a>
-            ))}
-          </div>
-          <div className="mt-3 flex flex-wrap gap-2">
+          <h2 className="mb-1 text-[14px] font-semibold">Respaldo e importación</h2>
+          <p className="mb-3 text-[11.5px] text-muted-foreground">
+            Exporte los datos clínicos de su centro en JSON o importe un listado de pacientes.
+          </p>
+          <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={exportar}>
               <Download className="h-3.5 w-3.5" /> Exportar datos (JSON)
             </Button>
@@ -307,45 +294,49 @@ function Ajustes() {
 
         <RespaldoDatos />
 
-        <section className="surface p-5">
-          <h2 className="mb-1 text-[14px] font-semibold">Mi perfil</h2>
-          <p className="mb-3 text-[11.5px] text-muted-foreground">
-            Su nombre se muestra en el CRM y lo identifica al emitir documentos.
-          </p>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Nombre y apellido">
-              <TextInput
-                value={nombrePerfil}
-                onChange={(e) => setNombrePerfil(e.target.value)}
-                placeholder="Dra. Elena Suárez"
-              />
-            </Field>
-            <Field label="Código MPPS" hint="Ministerio del Poder Popular para la Salud. Se imprime en sus documentos.">
-              <TextInput
-                value={mppsPerfil}
-                onChange={(e) => setMppsPerfil(e.target.value)}
-                placeholder="MPPS 108245"
-              />
-            </Field>
-            <Field label="Correo de la cuenta">
-              <div className="flex h-[38px] items-center rounded-lg border border-dashed border-border bg-card px-3 text-[12.5px] text-muted-foreground">
-                {user?.email || "—"}
-              </div>
-            </Field>
-          </div>
-          <div className="mt-3 flex flex-wrap items-center gap-3">
-            <Button onClick={guardarPerfil}>
-              <UserRound className="h-3.5 w-3.5" /> Guardar perfil
-            </Button>
-            {perfilMsg && <span className="text-[11.5px] font-medium text-primary">{perfilMsg}</span>}
-          </div>
-          <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-border pt-3">
-            <Button variant="outline" onClick={cambiarClave}>
-              <KeyRound className="h-3.5 w-3.5" /> Cambiar mi contraseña
-            </Button>
-            {claveMsg && <span className="text-[11.5px] font-medium text-primary">{claveMsg}</span>}
-          </div>
-        </section>
+        {!(esPropietario && enCentro) && (
+          <section className="surface p-5">
+            <h2 className="mb-1 text-[14px] font-semibold">Mi perfil</h2>
+            <p className="mb-3 text-[11.5px] text-muted-foreground">
+              Su nombre se muestra en el CRM y lo identifica al emitir documentos.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Nombre y apellido">
+                <TextInput
+                  value={nombrePerfil}
+                  onChange={(e) => setNombrePerfil(e.target.value)}
+                  placeholder="Dra. Elena Suárez"
+                />
+              </Field>
+              <Field label="Código MPPS" hint="Ministerio del Poder Popular para la Salud. Se imprime en sus documentos.">
+                <TextInput
+                  value={mppsPerfil}
+                  onChange={(e) => setMppsPerfil(e.target.value)}
+                  placeholder="MPPS 108245"
+                />
+              </Field>
+              <Field label="Correo de la cuenta">
+                <div className="flex h-[38px] items-center rounded-lg border border-dashed border-border bg-card px-3 text-[12.5px] text-muted-foreground">
+                  {user?.email || "—"}
+                </div>
+              </Field>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <Button onClick={guardarPerfil}>
+                <UserRound className="h-3.5 w-3.5" /> Guardar perfil
+              </Button>
+              {perfilMsg && <span className="text-[11.5px] font-medium text-primary">{perfilMsg}</span>}
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-border pt-3">
+              <Button variant="outline" onClick={() => setClaveOpen(true)}>
+                <KeyRound className="h-3.5 w-3.5" /> Cambiar mi contraseña
+              </Button>
+              {claveMsg && <span className="text-[11.5px] font-medium text-primary">{claveMsg}</span>}
+            </div>
+          </section>
+        )}
+
+        <CambiarClaveDialog open={claveOpen} onOpenChange={setClaveOpen} targetUser={user} isSelf />
 
         <section className="surface p-5">
           <h2 className="mb-2 flex items-center gap-2 text-[14px] font-semibold">

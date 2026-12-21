@@ -51,7 +51,7 @@ export function LoginPage() {
         onClick={async () => {
           setBusy(true);
           try {
-            await loginWithMfa("admin@medicapp.local", "");
+            await loginWithMfa("admin@medicapp.local", "admin123");
             window.location.href = returnTo;
           } catch (err) {
             setError(err.message || "No se pudo iniciar sesión");

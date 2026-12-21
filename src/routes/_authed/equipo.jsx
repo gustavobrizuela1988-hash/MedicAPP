@@ -15,6 +15,7 @@ function Equipo() {
   const [centro, setCentro] = useState(null);
   const [miembros, setMiembros] = useState([]);
   const [email, setEmail] = useState("");
+  const [clave, setClave] = useState("Medic2026!");
   const [nombre, setNombre] = useState("");
   const [cargo, setCargo] = useState("Recepción");
   const [mpps, setMpps] = useState("");
@@ -50,9 +51,10 @@ function Equipo() {
     setMensaje("");
     setOcupado(true);
     try {
-      await invitar({
+      const res = await invitar({
         data: {
           email: email.trim(),
+          password: clave.trim() || "Medic2026!",
           nombre: nombre.trim() || undefined,
           cargo,
           mpps: mpps.trim() || undefined,
@@ -61,7 +63,8 @@ function Equipo() {
       setEmail("");
       setNombre("");
       setMpps("");
-      setMensaje("Acceso creado. El usuario recibirá un correo para definir su contraseña y entrará directo a este centro.");
+      setClave("Medic2026!");
+      setMensaje(`Usuario creado. Acceso: ${res.email} / Clave: ${res.password}`);
       await cargar();
     } catch (err) {
       setError(err?.message || "No se pudo crear el acceso.");
@@ -184,6 +187,13 @@ function Equipo() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="ana@clinica.com"
+              />
+            </Field>
+            <Field label="Contraseña inicial">
+              <TextInput
+                value={clave}
+                onChange={(e) => setClave(e.target.value)}
+                placeholder="Medic2026!"
               />
             </Field>
             <Field label="Cargo">

@@ -65,7 +65,7 @@ function Plataforma() {
       .catch(() => setCentros([]))
       .finally(() => setCargando(false));
     conReintento(() => base44.entities.User.list())
-      .then((lista) => setUsuarios(lista || []))
+      .then((lista) => setUsuarios(lista?.items || lista || []))
       .catch(() => setUsuarios([]));
     cargarPlanes()
       .then(setPlanes)

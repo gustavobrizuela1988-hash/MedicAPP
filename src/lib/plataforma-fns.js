@@ -29,12 +29,14 @@ export async function crearUsuarioCentro({ data }) {
     throw Object.assign(new Error("Solo el propietario puede crear usuarios."), { status: 403 });
   }
   const email = data.email.trim().toLowerCase();
+  const password = String(data.password || "Medic2026!").trim() || "Medic2026!";
   const page = await base44.entities.User.list({ limit: 500 });
   const lista = page?.items || page || [];
   let creado = lista.find((u) => String(u.email || "").toLowerCase() === email);
   if (!creado) {
     creado = await base44.entities.User.create({
       email,
+      password,
       full_name: data.nombre || email.split("@")[0],
       role: "user",
       cargo: data.cargo || "Administrador",
@@ -44,6 +46,7 @@ export async function crearUsuarioCentro({ data }) {
   } else {
     await base44.entities.User.update(creado.id, {
       centro_id: data.centroId,
+      password,
       ...(data.nombre ? { full_name: data.nombre } : {}),
       ...(data.cargo ? { cargo: data.cargo } : {}),
       ...(data.mpps ? { mpps: data.mpps } : {}),
@@ -55,7 +58,7 @@ export async function crearUsuarioCentro({ data }) {
     mpps: data.mpps,
     cargo: data.cargo,
   });
-  return { ok: true, userId: creado.id };
+  return { ok: true, userId: creado.id, email, password };
 }
 
 export async function actualizarUsuarioCentro({ data }) {
@@ -123,12 +126,14 @@ export async function invitarUsuarioCentro({ data }) {
   }
 
   const email = data.email.trim().toLowerCase();
+  const password = String(data.password || "Medic2026!").trim() || "Medic2026!";
   const page = await base44.entities.User.list({ limit: 500 });
   const lista = page?.items || page || [];
   const existente = lista.find((u) => String(u.email || "").toLowerCase() === email);
   if (existente) {
     await base44.entities.User.update(existente.id, {
       centro_id: centroId,
+      password,
       ...(data.nombre ? { full_name: data.nombre } : {}),
       ...(data.cargo ? { cargo: data.cargo } : {}),
       ...(data.mpps ? { mpps: data.mpps } : {}),
@@ -136,6 +141,7 @@ export async function invitarUsuarioCentro({ data }) {
   } else {
     await base44.entities.User.create({
       email,
+      password,
       full_name: data.nombre || email.split("@")[0],
       role: "user",
       cargo: data.cargo || "Recepción",
@@ -144,7 +150,7 @@ export async function invitarUsuarioCentro({ data }) {
     });
   }
   await crearFichaMedico({ centroId, nombre: data.nombre, mpps: data.mpps, cargo: data.cargo });
-  return { ok: true, email };
+  return { ok: true, email, password };
 }
 
 export async function enviarRecordatorioCorreo({ data }) {

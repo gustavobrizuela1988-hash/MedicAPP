@@ -1,6 +1,6 @@
 const STORAGE_PREFIX = "medicapp_local_db_v1:";
 const AUTH_KEY = "medicapp_local_auth_v1";
-const SEED_KEY = "medicapp_local_seeded_v1";
+const SEED_KEY = "medicapp_local_seeded_v2";
 
 const isBrowser = typeof window !== "undefined" && typeof window.localStorage !== "undefined";
 const memoryStore = new Map();
@@ -40,15 +40,114 @@ function ensureSeedData() {
     if (window.localStorage.getItem(SEED_KEY)) return;
     window.localStorage.setItem(SEED_KEY, "1");
 
-    if (readStore("User").length === 0) {
-      writeStore("User", [
+    if (readStore("Centro").length === 0) {
+      writeStore("Centro", [
         {
-          id: "local-admin",
-          email: "admin@medicapp.local",
-          full_name: "Administrador Local",
-          role: "admin",
-          cargo: "Administrador",
-          centro_id: "",
+          id: "centro-demo-1",
+          nombre: "Clínica Demo Salud Integral",
+          tipo: "Clínica",
+          modulo: "clinica",
+          estado: "Activo",
+          especialidades: ["Medicina General", "Pediatría", "Cardiología"],
+          todas_especialidades: false,
+          rif: "J-40123456-7",
+          ciudad: "Caracas",
+          direccion: "Av. Principal de Las Mercedes, Edif. Salud Piso 3",
+          telefono: "0414-5550199",
+          correo: "contacto@clinicademo.com",
+          contacto_nombre: "Dra. Valeria Mendoza",
+          admin_email: "clinica@demo.com",
+          fecha_alta: new Date().toISOString().slice(0, 10),
+          mensualidad: 59,
+          demo_codigo: "clinica-demo",
+          demo_activo: true,
+          created_date: new Date().toISOString(),
+        },
+      ]);
+    }
+
+    const existingUsers = readStore("User");
+    if (existingUsers.length === 0 || !existingUsers.some((u) => u.email === "clinica@demo.com")) {
+      const baseUsers = existingUsers.length
+        ? existingUsers.map((u) => (u.email === "admin@medicapp.local" && !u.password ? { ...u, password: "admin123" } : u))
+        : [
+            {
+              id: "local-admin",
+              email: "admin@medicapp.local",
+              password: "admin123",
+              full_name: "Administrador Local",
+              role: "admin",
+              cargo: "Administrador",
+              centro_id: "",
+              created_date: new Date().toISOString(),
+            },
+          ];
+      if (!baseUsers.some((u) => u.email === "clinica@demo.com")) {
+        baseUsers.push(
+          {
+            id: "demo-clinica-admin",
+            email: "clinica@demo.com",
+            password: "demo123",
+            full_name: "Dra. Valeria Mendoza",
+            role: "user",
+            cargo: "Administrador",
+            centro_id: "centro-demo-1",
+            created_date: new Date().toISOString(),
+          },
+          {
+            id: "demo-clinica-doc",
+            email: "doctor@demo.com",
+            password: "demo123",
+            full_name: "Dr. Carlos Rivas",
+            role: "user",
+            cargo: "Médico",
+            mpps: "MPPS 90421",
+            centro_id: "centro-demo-1",
+            created_date: new Date().toISOString(),
+          },
+          {
+            id: "demo-clinica-rec",
+            email: "recepcion@demo.com",
+            password: "demo123",
+            full_name: "Laura Gómez",
+            role: "user",
+            cargo: "Recepción",
+            centro_id: "centro-demo-1",
+            created_date: new Date().toISOString(),
+          }
+        );
+      }
+      writeStore("User", baseUsers);
+    }
+
+    if (readStore("Medico").length === 0) {
+      writeStore("Medico", [
+        {
+          id: "med-demo-1",
+          centro_id: "centro-demo-1",
+          nombre_completo: "Dr. Carlos Rivas",
+          especialidad_principal: "Medicina General",
+          colegiatura_mpps: "MPPS 90421",
+          activo: true,
+          created_date: new Date().toISOString(),
+        },
+      ]);
+    }
+
+    if (readStore("Paciente").length === 0) {
+      writeStore("Paciente", [
+        {
+          id: "pac-demo-1",
+          centro_id: "centro-demo-1",
+          codigo: "PAC-001",
+          nombre_completo: "María Fernanda Rojas",
+          cedula: "V-18456321",
+          fecha_nacimiento: "1988-04-12",
+          sexo: "Femenino",
+          telefono: "0414-1234567",
+          correo: "maria.rojas@ejemplo.com",
+          alergias_criticas: "Penicilina",
+          activo: true,
           created_date: new Date().toISOString(),
         },
       ]);
@@ -87,6 +186,7 @@ function ensureSeedData() {
         "Odontología",
       ].map((nombre, i) => ({
         id: `esp_${i + 1}`,
+        centro_id: "centro-demo-1",
         nombre,
         activa: true,
         orden: i + 1,
@@ -372,17 +472,19 @@ const auth = {
   },
   async login(credentials = {}) {
     ensureSeedData();
-    const email = String(credentials.email || "admin@medicapp.local").trim().toLowerCase();
+    const email = String(credentials.email || "").trim().toLowerCase();
+    const password = String(credentials.password || "");
+    if (!email) throw new Error("Ingrese su correo electrónico.");
     const users = readStore("User");
-    let user = users.find((u) => String(u.email || "").toLowerCase() === email);
+    const user = users.find((u) => String(u.email || "").toLowerCase() === email);
     if (!user) {
-      user = await entities.User.create({
-        email,
-        full_name: credentials.full_name || (email === "admin@medicapp.local" ? "Administrador Local" : email.split("@")[0]),
-        role: email === "admin@medicapp.local" ? "admin" : "user",
-        cargo: email === "admin@medicapp.local" ? "Administrador" : "Médico",
-        centro_id: "",
-      });
+      throw new Error("Usuario no registrado. Verifica el correo o crea una cuenta.");
+    }
+    if (user.password && password && user.password !== password) {
+      throw new Error("Contraseña incorrecta.");
+    }
+    if (user.password && !password && !credentials.quick) {
+      throw new Error("Ingrese su contraseña.");
     }
     writeSessionUser(user);
     return { user, access_token: `local_${user.id}` };
@@ -403,7 +505,7 @@ const auth = {
         role: users.length === 0 ? "admin" : "user",
         cargo: "Administrador",
         centro_id: "",
-        _password: password || "",
+        password: password || "demo123",
       });
     }
     writeSessionUser(user);

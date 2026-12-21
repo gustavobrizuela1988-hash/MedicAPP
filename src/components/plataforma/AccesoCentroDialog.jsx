@@ -13,6 +13,7 @@ export default function AccesoCentroDialog({ open, onOpenChange, centro }) {
   const [usuarios, setUsuarios] = useState([]);
   const [nombre, setNombre] = useState("");
   const [correo, setCorreo] = useState("");
+  const [clave, setClave] = useState("Medic2026!");
   const [cargo, setCargo] = useState("Administrador");
   const [mpps, setMpps] = useState("");
   const [elegido, setElegido] = useState("");
@@ -50,9 +51,10 @@ export default function AccesoCentroDialog({ open, onOpenChange, centro }) {
     setOcupado(true);
     setMensaje("");
     try {
-      await crear({
+      const res = await crear({
         data: {
           email,
+          password: clave.trim() || "Medic2026!",
           nombre: nombre.trim() || undefined,
           cargo,
           mpps: mpps.trim() || undefined,
@@ -63,8 +65,9 @@ export default function AccesoCentroDialog({ open, onOpenChange, centro }) {
       setNombre("");
       setCorreo("");
       setMpps("");
+      setClave("Medic2026!");
       await cargar();
-      setMensaje("Usuario creado. Le enviamos un correo para que defina su contraseña.");
+      setMensaje(`Usuario creado. Acceso: ${res.email} / Clave: ${res.password}`);
     } catch (err) {
       setMensaje(err?.message || "No se pudo crear el usuario.");
     } finally {
@@ -126,12 +129,19 @@ export default function AccesoCentroDialog({ open, onOpenChange, centro }) {
               <Field label="Nombre y apellido" className="sm:col-span-2">
                 <TextInput value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Dra. Ana Pérez" />
               </Field>
-              <Field label="Correo electrónico" className="sm:col-span-2">
+              <Field label="Correo electrónico">
                 <TextInput
                   type="email"
                   value={correo}
                   onChange={(e) => setCorreo(e.target.value)}
                   placeholder="ana@clinica.com"
+                />
+              </Field>
+              <Field label="Contraseña inicial">
+                <TextInput
+                  value={clave}
+                  onChange={(e) => setClave(e.target.value)}
+                  placeholder="Medic2026!"
                 />
               </Field>
               <Field label="Cargo">

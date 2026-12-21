@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { catalogo } from "@/lib/catalogo";
 import useCentroActivo from "@/hooks/useCentroActivo";
+import useMarca from "@/hooks/useMarca";
 import { filtroCentro } from "@/lib/centroActual";
 import PageHeader from "@/components/PageHeader";
 import { Select, TextInput } from "@/components/forms/FormField";
@@ -23,6 +24,7 @@ const ESTADO_STYLE = {
 
 function Ordenes() {
   const { centro } = useCentroActivo();
+  const { marca } = useMarca();
   const [ordenes, setOrdenes] = useState([]);
   const [pacientesMap, setPacientesMap] = useState({});
   const [cargando, setCargando] = useState(true);
@@ -31,6 +33,22 @@ function Ordenes() {
 
   const generarPdfOrden = (o, { imprimir = false } = {}) => {
     const doc = new jsPDF();
+    const logo = marca?.logo_url || centro?.logo_url || o.logo_url;
+    if (logo) {
+      try {
+        if (String(logo).startsWith("data:image")) {
+          if (doc.GState) {
+            doc.saveGraphicsState();
+            doc.setGState(new doc.GState({ opacity: 0.08 }));
+            doc.addImage(logo, "PNG", 55, 95, 100, 100);
+            doc.restoreGraphicsState();
+          }
+          doc.addImage(logo, "PNG", 168, 10, 26, 20);
+        }
+      } catch {
+        // Ignorar si la imagen no es compatible con jsPDF
+      }
+    }
     const tituloCentro = centro?.nombre || "MedicApp · Orden Médica";
     doc.setFontSize(14);
     doc.setFont("helvetica", "bold");

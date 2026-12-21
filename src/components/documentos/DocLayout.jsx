@@ -24,7 +24,15 @@ export default function DocLayout({ consulta, config, tipo, children }) {
       style={{ width: "8.5in", minHeight: "11in", padding: "0.5in 0.55in", boxShadow: "0 24px 60px -30px rgba(15,42,45,.45)" }}
     >
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center" aria-hidden="true">
-        <BrandMark className="h-[3.4in] w-[3.4in] opacity-[0.05]" />
+        {config?.logo_url ? (
+          <img
+            src={config.logo_url}
+            alt="Marca de agua"
+            className="h-[3.8in] w-[3.8in] object-contain opacity-[0.07]"
+          />
+        ) : (
+          <BrandMark className="h-[3.4in] w-[3.4in] opacity-[0.05]" />
+        )}
       </div>
 
       <header className="relative">

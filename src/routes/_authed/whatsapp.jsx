@@ -137,6 +137,25 @@ function BandejaWhatsApp() {
     };
     await base44.entities.ChatClinica.update(activo.id, patch);
     setChats((prev) => prev.map((c) => (c.id === activo.id ? { ...c, ...patch } : c)));
+    if (!modoNota && activo.telefono) {
+      base44.entities.ConfiguracionWhatsApp.list({ limit: 1 })
+        .then((p) => {
+          const cfg = (p?.items || [])[0];
+          if (cfg?.phone_id && cfg?.token) {
+            return fetch("/api/whatsapp", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                phoneNumberId: cfg.phone_id,
+                accessToken: cfg.token,
+                to: activo.telefono,
+                message: contenido,
+              }),
+            });
+          }
+        })
+        .catch(() => {});
+    }
     if (!adjuntoNombre) setTexto("");
     setModoNota(false);
   };

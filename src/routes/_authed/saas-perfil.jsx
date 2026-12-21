@@ -3,6 +3,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Building2, CheckCircle2, HelpCircle, ImagePlus, Mail, ShieldCheck, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
+const invalidarSaas = () => {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("medicapp:saas-cambio"));
+};
 import PageHeader from "@/components/PageHeader";
 import { Button, Field, Select, TextArea, TextInput } from "@/components/forms/FormField";
 
@@ -128,6 +131,7 @@ function SaasPerfil() {
         const creado = await base44.entities.ConfiguracionSaas.create(payload);
         setRegistroId(creado.id);
       }
+      invalidarSaas();
       toast.success("Información de la plataforma SaaS actualizada.");
     } catch (err) {
       toast.error(err?.message || "No se pudo guardar la configuración.");

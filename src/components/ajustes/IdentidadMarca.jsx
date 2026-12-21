@@ -68,6 +68,34 @@ export default function IdentidadMarca({ form, set }) {
           </div>
         </div>
 
+        <div className="sm:col-span-2">
+          <p className="field-label mb-1.5">Tema de fondo del CRM</p>
+          <div className="flex flex-wrap gap-1.5">
+            {[
+              { id: "claro", nombre: "Clínico Blanco", bg: "#f8fafb" },
+              { id: "menta", nombre: "Menta Suave", bg: "#eef7f4" },
+              { id: "azul", nombre: "Azul Serenidad", bg: "#eff5fb" },
+              { id: "marfil", nombre: "Marfil Cálido", bg: "#f9f6ef" },
+              { id: "lavanda", nombre: "Lavanda Suave", bg: "#f4f1fa" },
+            ].map((tf) => {
+              const activo = (form.tema_fondo || "claro") === tf.id;
+              return (
+                <button
+                  key={tf.id}
+                  type="button"
+                  onClick={() => onChange((prev) => ({ ...prev, tema_fondo: tf.id }))}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
+                    activo ? "border-primary bg-primary/10 text-primary" : "border-border bg-card hover:bg-secondary"
+                  }`}
+                >
+                  <span className="h-3 w-3 rounded-full border border-border" style={{ backgroundColor: tf.bg }} />
+                  {tf.nombre}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         <Field label="Color principal">
           <div className="flex items-center gap-2">
             <input

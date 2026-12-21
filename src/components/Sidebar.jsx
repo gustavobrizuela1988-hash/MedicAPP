@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import CambiarClaveDialog from "@/components/auth/CambiarClaveDialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/lib/AuthContext";
 import useCentroActivo from "@/hooks/useCentroActivo";
 import useMarca from "@/hooks/useMarca";
@@ -79,6 +80,18 @@ export default function Sidebar({ onNavigate }) {
   const [claveOpen, setClaveOpen] = useState(false);
   const [ticketsAbiertos, setTicketsAbiertos] = useState(0);
   const [busquedaMenu, setBusquedaMenu] = useState("");
+  const [saasCfg, setSaasCfg] = useState(null);
+  const [logoPreviewOpen, setLogoPreviewOpen] = useState(false);
+
+  useEffect(() => {
+    const cargarSaas = () =>
+      base44.entities.ConfiguracionSaas.list({ limit: 1 })
+        .then((p) => setSaasCfg((p?.items || [])[0] || null))
+        .catch(() => {});
+    cargarSaas();
+    window.addEventListener("medicapp:saas-cambio", cargarSaas);
+    return () => window.removeEventListener("medicapp:saas-cambio", cargarSaas);
+  }, []);
 
   useEffect(() => {
     if (!esPropietario) return;
@@ -109,25 +122,50 @@ export default function Sidebar({ onNavigate }) {
 
   const subtitulo = centro?.nombre || (esPropietario ? "Panel del propietario" : "CRM clínico");
 
+  const logoActivo = esConsolaSaas
+    ? saasCfg?.logo_claro || saasCfg?.favicon_url || ""
+    : marca?.logo_url || "";
+  const tituloActivo = esConsolaSaas
+    ? saasCfg?.nombre_comercial || "MedicApp SaaS"
+    : centro?.nombre || marca?.nombre_comercial || marca?.nombre_centro || "MedicApp";
+
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-3 px-5 pb-5 pt-6">
-        {marca?.logo_url ? (
-          <img src={marca.logo_url} alt={subtitulo} className="h-10 w-10 shrink-0 rounded-lg object-contain" />
+        {logoActivo ? (
+          <button
+            type="button"
+            onClick={() => setLogoPreviewOpen(true)}
+            title="Haz clic para ver el logo en grande"
+            className="shrink-0 rounded-xl border border-border bg-white p-1 shadow-sm transition-transform hover:scale-105 hover:ring-2 hover:ring-primary/40"
+          >
+            <img src={logoActivo} alt={tituloActivo} className="h-12 w-12 rounded-lg object-contain" />
+          </button>
         ) : (
-          <BrandMark className="h-10 w-10 shrink-0" />
+          <BrandMark className="h-12 w-12 shrink-0" />
         )}
         <div className="min-w-0">
-          <p className="truncate font-heading text-[13px] font-semibold leading-tight text-foreground">
-            {esPropietario && !enCentro
-              ? "MedicApp"
-              : centro?.nombre || marca?.nombre_comercial || marca?.nombre_centro || "MedicApp"}
+          <p className="truncate font-heading text-[14px] font-semibold leading-tight text-foreground">
+            {tituloActivo}
           </p>
           <p className="truncate text-[11px] text-muted-foreground">
-            {esPropietario && !enCentro ? "Panel del propietario" : centro?.tipo || "CRM clínico"}
+            {esConsolaSaas ? "Panel del propietario" : centro?.tipo || "CRM clínico"}
           </p>
         </div>
       </div>
+
+      <Dialog open={logoPreviewOpen} onOpenChange={setLogoPreviewOpen}>
+        <DialogContent className="max-w-md text-center">
+          <DialogHeader>
+            <DialogTitle>{tituloActivo}</DialogTitle>
+          </DialogHeader>
+          {logoActivo && (
+            <div className="flex justify-center rounded-xl border border-border bg-secondary/30 p-6">
+              <img src={logoActivo} alt={tituloActivo} className="max-h-64 max-w-full object-contain" />
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
       <div className="gold-rule mx-5" />
 
       {esConsolaSaas && (

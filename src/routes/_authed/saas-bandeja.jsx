@@ -82,6 +82,25 @@ function SaasBandeja() {
     };
     await base44.entities.LeadMedico.update(activo.id, patch);
     setLeads((prev) => prev.map((l) => (l.id === activo.id ? { ...l, ...patch } : l)));
+    if (!modoNota && activo.telefono) {
+      base44.entities.ConfiguracionWhatsApp.list({ limit: 1 })
+        .then((p) => {
+          const cfg = (p?.items || [])[0];
+          if (cfg?.phone_id && cfg?.token) {
+            return fetch("/api/whatsapp", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                phoneNumberId: cfg.phone_id,
+                accessToken: cfg.token,
+                to: activo.telefono,
+                message: texto.trim(),
+              }),
+            });
+          }
+        })
+        .catch(() => {});
+    }
     setTexto("");
     setModoNota(false);
   };

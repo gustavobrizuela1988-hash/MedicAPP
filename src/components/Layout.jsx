@@ -9,6 +9,14 @@ import useMarca from "@/hooks/useMarca";
 import { centroOperacion, salirDelCentro } from "@/lib/centroActual";
 import { invalidarCatalogo } from "@/lib/catalogo";
 
+const TEMAS_FONDO = {
+  claro: { "--background": "180 20% 98%", "--card": "0 0% 100%" },
+  menta: { "--background": "162 30% 95%", "--card": "0 0% 100%" },
+  azul: { "--background": "210 38% 96%", "--card": "0 0% 100%" },
+  marfil: { "--background": "40 33% 96%", "--card": "40 25% 99%" },
+  lavanda: { "--background": "255 28% 96%", "--card": "0 0% 100%" },
+};
+
 export default function Layout() {
   const [open, setOpen] = useState(false);
   const { centro, esPropietario } = useCentroActivo();
@@ -19,6 +27,7 @@ export default function Layout() {
   const nombreMarca = marca?.nombre_comercial || marca?.nombre_centro || "CRM Clínico Integral";
 
   const estiloMarca = {
+    ...(TEMAS_FONDO[marca?.tema_fondo] || {}),
     ...(primario ? { "--primary": primario, "--ring": primario, "--sidebar-primary": primario } : {}),
     ...(secundario ? { "--gold": secundario } : {}),
   };

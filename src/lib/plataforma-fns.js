@@ -1,4 +1,5 @@
 import { base44 } from "@/api/base44Client";
+import { centroIdActual } from "@/lib/centroActual";
 
 export async function asignarCentroAUsuario({ data }) {
   const user = await base44.auth.me();
@@ -76,7 +77,9 @@ export async function actualizarUsuarioCentro({ data }) {
     }
     const centro = await base44.entities.Centro.get(centroId);
     const correo = String(user?.email || "").toLowerCase();
-    if (String(centro?.admin_email || "").toLowerCase() !== correo) {
+    const esAdminCentro =
+      user?.cargo === "Administrador" || String(centro?.admin_email || "").toLowerCase() === correo;
+    if (!esAdminCentro) {
       throw Object.assign(new Error("Solo el responsable del centro puede editar a su equipo."), { status: 403 });
     }
     if (objetivo.role === "admin") {
@@ -97,8 +100,7 @@ export async function actualizarUsuarioCentro({ data }) {
 }
 
 export async function listarEquipoCentro() {
-  const user = await base44.auth.me();
-  const centroId = user?.centro_id;
+  const centroId = await centroIdActual();
   if (!centroId) return [];
   const page = await base44.entities.User.list({ limit: 500 });
   const lista = page?.items || page || [];
@@ -117,14 +119,16 @@ export async function listarEquipoCentro() {
 
 export async function invitarUsuarioCentro({ data }) {
   const user = await base44.auth.me();
-  const centroId = user?.centro_id;
+  const centroId = await centroIdActual();
   if (!centroId) {
     throw Object.assign(new Error("Su usuario no está vinculado a un centro."), { status: 403 });
   }
   const centro = await base44.entities.Centro.get(centroId);
   const correo = String(user?.email || "").toLowerCase();
   const esResponsable =
-    user?.role === "admin" || String(centro?.admin_email || "").toLowerCase() === correo;
+    user?.role === "admin" ||
+    user?.cargo === "Administrador" ||
+    String(centro?.admin_email || "").toLowerCase() === correo;
   if (!esResponsable) {
     throw Object.assign(new Error("Solo el responsable del centro puede invitar usuarios."), { status: 403 });
   }

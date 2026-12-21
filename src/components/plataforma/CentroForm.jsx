@@ -103,6 +103,21 @@ export default function CentroForm({ open, onOpenChange, centro, onSaved }) {
             }))
           );
         }
+        const adminEmail = String(form.admin_email || "").trim().toLowerCase();
+        if (adminEmail) {
+          const page = await base44.entities.User.list({ limit: 500 });
+          const users = page?.items || page || [];
+          if (!users.some((u) => String(u.email || "").toLowerCase() === adminEmail)) {
+            await base44.entities.User.create({
+              email: adminEmail,
+              password: "Medic2026!",
+              full_name: form.contacto_nombre?.trim() || adminEmail.split("@")[0],
+              role: "user",
+              cargo: "Administrador",
+              centro_id: guardado.id,
+            });
+          }
+        }
       }
 
       invalidarCatalogo();

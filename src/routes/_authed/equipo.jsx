@@ -8,13 +8,14 @@ import { PasswordInput } from "@/components/ui/password-input";
 import CambiarClaveDialog from "@/components/auth/CambiarClaveDialog";
 import { actualizarUsuarioCentro, invitarUsuarioCentro, listarEquipoCentro } from "@/lib/plataforma-fns";
 import { useAuth } from "@/lib/AuthContext";
+import useCentroActivo from "@/hooks/useCentroActivo";
 import { CARGOS, FEATURES, featuresDe, nombreModulo, permisosPorCargo } from "@/lib/modulos";
 
 export const Route = createFileRoute("/_authed/equipo")({ component: Equipo });
 
 function Equipo() {
   const { user, isLoadingAuth } = useAuth();
-  const [centro, setCentro] = useState(null);
+  const { centro, cargando: cargandoCentro } = useCentroActivo();
   const [miembros, setMiembros] = useState([]);
   const [email, setEmail] = useState("");
   const [clave, setClave] = useState("Medic2026!");
@@ -36,14 +37,13 @@ function Equipo() {
   };
 
   useEffect(() => {
-    if (isLoadingAuth) return;
-    if (!user?.centro_id) {
-      setCentro(null);
+    if (isLoadingAuth || cargandoCentro) return;
+    if (!centro?.id) {
+      setMiembros([]);
       return;
     }
-    base44.entities.Centro.get(user.centro_id).then(setCentro).catch(() => setCentro(null));
     cargar();
-  }, [isLoadingAuth, user?.centro_id]);
+  }, [isLoadingAuth, cargandoCentro, centro?.id]);
 
   useEffect(() => {
     if (centro?.modulo) {
@@ -62,6 +62,7 @@ function Equipo() {
 
   const esResponsable =
     user?.role === "admin" ||
+    user?.cargo === "Administrador" ||
     (!!centro?.admin_email && String(centro.admin_email).toLowerCase() === String(user?.email || "").toLowerCase());
 
   const enviar = async (e) => {
@@ -109,7 +110,7 @@ function Equipo() {
     setClaveTarget(miembro);
   };
 
-  if (!isLoadingAuth && !user?.centro_id) {
+  if (!isLoadingAuth && !cargandoCentro && !centro?.id) {
     return (
       <div className="surface mx-auto max-w-lg p-8 text-center">
         <Users2 className="mx-auto mb-3 h-8 w-8 text-muted-foreground" />

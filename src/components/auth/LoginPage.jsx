@@ -89,11 +89,16 @@ export function LoginPage() {
         </SubmitButton>
       </form>
       <p className="mt-6 text-center text-sm text-muted-foreground">
-        Don't have an account?{" "}
+        ¿No tienes cuenta?{" "}
         <AuthLink to="/register" returnTo={returnTo}>
-          Create one
+          Crear cuenta
         </AuthLink>
       </p>
+      <div className="mt-5 rounded-lg border border-border bg-secondary/40 p-3 text-[11px] text-muted-foreground">
+        <p className="font-semibold text-foreground">Accesos de prueba:</p>
+        <p className="mt-1">Propietario CRM: <code className="font-mono text-foreground">admin@medicapp.local</code> / <code className="font-mono text-foreground">admin123</code></p>
+        <p>Clínica Demo: <code className="font-mono text-foreground">clinica@demo.com</code> / <code className="font-mono text-foreground">demo123</code></p>
+      </div>
     </AuthLayout>
   );
 }

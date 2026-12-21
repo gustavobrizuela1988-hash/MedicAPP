@@ -98,6 +98,7 @@ function Ajustes() {
       setRegistroId(creado.id);
     }
     invalidarCatalogo();
+    window.dispatchEvent(new Event("medicapp:centro-cambio"));
     setGuardado(true);
     setTimeout(() => setGuardado(false), 2200);
   };

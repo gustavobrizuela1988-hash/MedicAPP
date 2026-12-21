@@ -75,9 +75,13 @@ export default function Sidebar({ onNavigate }) {
         )}
         <div className="min-w-0">
           <p className="truncate font-heading text-[13px] font-semibold leading-tight text-foreground">
-            {marca?.nombre_comercial || marca?.nombre_centro || "MedicApp"}
+            {esPropietario && !enCentro
+              ? "MedicApp"
+              : centro?.nombre || marca?.nombre_comercial || marca?.nombre_centro || "MedicApp"}
           </p>
-          <p className="truncate text-[11px] text-muted-foreground">{subtitulo}</p>
+          <p className="truncate text-[11px] text-muted-foreground">
+            {esPropietario && !enCentro ? "Panel del propietario" : centro?.tipo || "CRM clínico"}
+          </p>
         </div>
       </div>
       <div className="gold-rule mx-5" />

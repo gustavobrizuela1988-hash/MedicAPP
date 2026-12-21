@@ -46,6 +46,28 @@ export default function IdentidadMarca({ form, set }) {
           <TextInput value={form.firma_sello || ""} onChange={set("firma_sello")} placeholder="FIRMA Y SELLO" />
         </Field>
 
+        <div className="sm:col-span-2">
+          <p className="field-label mb-1.5">Temas predefinidos (1 clic)</p>
+          <div className="flex flex-wrap gap-1.5">
+            {[
+              { nombre: "Esmeralda Clínica", p: "#12736b", s: "#c8963e" },
+              { nombre: "Azul Médico", p: "#1d4ed8", s: "#0ea5e9" },
+              { nombre: "Violeta Hospital", p: "#6d28d9", s: "#ec4899" },
+              { nombre: "Borgoña", p: "#9f1239", s: "#d97706" },
+            ].map((t) => (
+              <button
+                key={t.nombre}
+                type="button"
+                onClick={() => onChange((prev) => ({ ...prev, color_primario: t.p, color_secundario: t.s }))}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-[11px] font-medium hover:bg-secondary"
+              >
+                <span className="h-3 w-3 rounded-full" style={{ backgroundColor: t.p }} />
+                {t.nombre}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <Field label="Color principal">
           <div className="flex items-center gap-2">
             <input

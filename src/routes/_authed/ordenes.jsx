@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ClipboardList, FileText, Search } from "lucide-react";
+import { ClipboardList, FileText, Mail, MessageCircle, Search } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { catalogo } from "@/lib/catalogo";
 import { filtroCentro } from "@/lib/centroActual";
 import PageHeader from "@/components/PageHeader";
 import { Select, TextInput } from "@/components/forms/FormField";
-import { DOC_TIPOS, ESTADOS_ORDEN, fmtFecha, parseDocumentos } from "@/lib/clinica";
+import { DOC_TIPOS, ESTADOS_ORDEN, fmtFecha, parseDocumentos, waLink } from "@/lib/clinica";
 import DocumentoLink from "@/components/documentos/DocumentoLink";
 
 export const Route = createFileRoute("/_authed/ordenes")({ component: Ordenes });
@@ -19,14 +20,19 @@ const ESTADO_STYLE = {
 
 function Ordenes() {
   const [ordenes, setOrdenes] = useState([]);
+  const [pacientesMap, setPacientesMap] = useState({});
   const [cargando, setCargando] = useState(true);
   const [estado, setEstado] = useState("");
   const [q, setQ] = useState("");
 
   const cargar = async () => {
     const f = await filtroCentro();
-    const page = await base44.entities.Orden.filter(f, { sort: "-fecha_consulta", limit: 200 });
+    const [page, pacs] = await Promise.all([
+      base44.entities.Orden.filter(f, { sort: "-fecha_consulta", limit: 200 }),
+      catalogo.pacientes(),
+    ]);
     setOrdenes(page?.items || []);
+    setPacientesMap(Object.fromEntries((pacs || []).map((p) => [p.id, p])));
     setCargando(false);
   };
 
@@ -87,6 +93,17 @@ function Ordenes() {
         <div className="space-y-3">
           {filtradas.map((o) => {
             const docs = parseDocumentos(o.documentos);
+            const pac = pacientesMap[o.paciente_id] || {};
+            const textoOrden = [
+              `Hola ${o.paciente_nombre || ""}, le enviamos su orden médica (${o.id_consulta || ""}) de ${o.especialidad || "consulta"}:`,
+              o.diagnostico_descripcion ? `Diagnóstico: ${o.diagnostico_descripcion}` : "",
+              o.plan_terapeutico ? `Rp.: ${o.plan_terapeutico}` : "",
+              o.indicaciones ? `Indicaciones: ${o.indicaciones}` : "",
+              o.examenes_solicitados ? `Exámenes: ${o.examenes_solicitados}` : "",
+              o.dias_reposo ? `Reposo: ${o.dias_reposo} días` : "",
+            ].filter(Boolean).join("\n");
+            const wspHref = waLink(pac.telefono, textoOrden) || `https://wa.me/?text=${encodeURIComponent(textoOrden)}`;
+            const mailHref = `mailto:${encodeURIComponent(pac.correo || "")}?subject=${encodeURIComponent(`Orden médica ${o.id_consulta || ""} · ${o.paciente_nombre || ""}`)}&body=${encodeURIComponent(textoOrden)}`;
             return (
               <div key={o.id} className="surface p-4">
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
@@ -162,6 +179,22 @@ function Ordenes() {
                           </DocumentoLink>
                         );
                       })}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      <a
+                        href={wspHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-500/20"
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
+                      </a>
+                      <a
+                        href={mailHref}
+                        className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-primary/30 bg-primary/10 px-2.5 py-1.5 text-[11px] font-semibold text-primary hover:bg-primary/20"
+                      >
+                        <Mail className="h-3.5 w-3.5" /> Correo
+                      </a>
                     </div>
                   </div>
                 </div>

@@ -57,7 +57,7 @@ export default function DocLayout({ consulta, config, tipo, children }) {
           </div>
           {mostrarQr && (
             <div className="text-right">
-              <QrLocal value={qrData} size={62} style={{ marginLeft: "auto" }} />
+              <QrLocal value={qrData} size={92} style={{ marginLeft: "auto" }} />
               <p style={{ fontSize: 7.5, color: "#4a6b72", marginTop: 2 }}>
                 {consulta.id_consulta} · CI {consulta.paciente_cedula}
               </p>

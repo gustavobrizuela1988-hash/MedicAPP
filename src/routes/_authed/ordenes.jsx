@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ClipboardList, FileDown, FileText, Mail, MessageCircle, Printer, Search } from "lucide-react";
 import { jsPDF } from "jspdf";
+import QRCode from "qrcode";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { catalogo } from "@/lib/catalogo";
@@ -31,7 +32,7 @@ function Ordenes() {
   const [estado, setEstado] = useState("");
   const [q, setQ] = useState("");
 
-  const generarPdfOrden = (o, { imprimir = false } = {}) => {
+  const generarPdfOrden = async (o, { imprimir = false } = {}) => {
     const doc = new jsPDF();
     const logo = marca?.logo_url || centro?.logo_url || o.logo_url;
     if (logo) {
@@ -90,6 +91,17 @@ function Ordenes() {
     bloque("Indicaciones:", o.indicaciones);
     bloque("Exámenes solicitados:", o.examenes_solicitados);
     if (o.dias_reposo) bloque("Reposo médico:", `${o.dias_reposo} días`);
+
+    try {
+      const origin = typeof window !== "undefined" ? window.location.origin : "https://medicapp-353v.vercel.app";
+      const qrUrl = `${origin}/verificar/${o.consulta_id || o.id}/recipe`;
+      const qrImg = await QRCode.toDataURL(qrUrl, { width: 180, margin: 2, errorCorrectionLevel: "L" });
+      doc.addImage(qrImg, "PNG", 162, 248, 32, 32);
+      doc.setFontSize(7.5);
+      doc.text("Escanear para verificar", 162, 283);
+    } catch {
+      // Ignorar si falla QR
+    }
 
     doc.line(14, 265, 80, 265);
     doc.setFontSize(9);

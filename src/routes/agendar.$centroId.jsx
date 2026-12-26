@@ -106,7 +106,12 @@ function AgendarPublico() {
   }
 
   if (!centro) {
-    return (
+    const medicosFiltrados = medicos.filter(
+    (m) => !form.especialidad || !m.especialidad_principal || m.especialidad_principal === form.especialidad
+  );
+  const listaMedicos = medicosFiltrados.length > 0 ? medicosFiltrados : medicos;
+
+  return (
       <div className="grid min-h-screen place-items-center px-4">
         <div className="surface max-w-md p-8 text-center">
           <CalendarCheck2 className="mx-auto mb-3 h-8 w-8 text-muted-foreground" />
@@ -116,6 +121,11 @@ function AgendarPublico() {
       </div>
     );
   }
+
+  const medicosFiltrados = medicos.filter(
+    (m) => !form.especialidad || !m.especialidad_principal || m.especialidad_principal === form.especialidad
+  );
+  const listaMedicos = medicosFiltrados.length > 0 ? medicosFiltrados : medicos;
 
   return (
     <div className="min-h-screen bg-background px-4 py-10">
@@ -152,7 +162,7 @@ function AgendarPublico() {
               <Field label="Médico">
                 <Select value={form.medico_id} onChange={set("medico_id")}>
                   <option value="">Cualquier médico disponible</option>
-                  {medicos.map((m) => <option key={m.id} value={m.id}>{m.nombre_completo}</option>)}
+                  {listaMedicos.map((m) => <option key={m.id} value={m.id}>{m.nombre_completo}</option>)}
                 </Select>
               </Field>
               <Field label="Fecha deseada">

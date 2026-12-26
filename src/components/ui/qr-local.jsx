@@ -11,9 +11,9 @@ export function QrLocal({ value, size = 140, className = "", style }) {
       return;
     }
     QRCode.toDataURL(String(value), {
-      width: size,
-      margin: 1,
-      errorCorrectionLevel: "M",
+      width: Math.max(size * 2, 220),
+      margin: 2,
+      errorCorrectionLevel: "L",
     })
       .then((url) => {
         if (active) setSrc(url);

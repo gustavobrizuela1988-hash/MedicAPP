@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CalendarDays, ChevronLeft, ChevronRight, Link2, MessageCircle, Plus, AlertTriangle } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, ExternalLink, Link2, MessageCircle, Plus, QrCode, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { catalogo, conReintento } from "@/lib/catalogo";
 import { centroIdActual, filtroCentro } from "@/lib/centroActual";
+import { QrLocal } from "@/components/ui/qr-local";
 import PageHeader from "@/components/PageHeader";
 import CitaForm from "@/components/agenda/CitaForm";
 import { Button, Select } from "@/components/forms/FormField";
@@ -22,6 +23,8 @@ function Agenda() {
   const [especialidades, setEspecialidades] = useState([]);
   const [config, setConfig] = useState(null);
   const [formOpen, setFormOpen] = useState(false);
+  const [centroId, setCentroId] = useState("");
+  const [mostrarQrCitas, setMostrarQrCitas] = useState(false);
 
   const cargarCitas = async () => {
     const f = await filtroCentro();
@@ -36,6 +39,7 @@ function Agenda() {
   }, [fecha]);
 
   useEffect(() => {
+    centroIdActual().then((id) => setCentroId(id || ""));
     Promise.all([
       catalogo.pacientes(),
       catalogo.medicos(),
@@ -102,6 +106,46 @@ function Agenda() {
           <Plus className="h-3.5 w-3.5" /> Nueva cita
         </Button>
       </PageHeader>
+
+      {centroId && (
+        <div className="surface mb-4 flex flex-wrap items-center justify-between gap-3 border-primary/25 bg-primary/5 px-4 py-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-[12.5px] font-semibold text-foreground">
+              Autoagendamiento 24/7 para pacientes (aparece automático en esta agenda)
+            </p>
+            <p className="truncate font-mono text-[11px] text-primary">
+              {typeof window !== "undefined" ? `${window.location.origin}/agendar/${centroId}` : `/agendar/${centroId}`}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setMostrarQrCitas((v) => !v)}
+              className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1.5 text-[11.5px] font-semibold hover:bg-secondary"
+            >
+              <QrCode className="h-3.5 w-3.5 text-primary" /> {mostrarQrCitas ? "Ocultar QR" : "Ver QR"}
+            </button>
+            <a
+              href={`/agendar/${centroId}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1.5 text-[11.5px] font-semibold text-primary-foreground hover:opacity-90"
+            >
+              <ExternalLink className="h-3.5 w-3.5" /> Probar como paciente
+            </a>
+          </div>
+          {mostrarQrCitas && (
+            <div className="mt-2 flex w-full items-center gap-4 border-t border-border/60 pt-3">
+              <div className="rounded-xl border border-border bg-white p-2">
+                <QrLocal value={`${window.location.origin}/agendar/${centroId}`} size={110} />
+              </div>
+              <p className="text-[12px] text-muted-foreground">
+                Imprime o comparte este QR en recepción o Instagram. Cuando el paciente lo escanea, elige especialidad y médico, y la cita cae directo en esta agenda.
+              </p>
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="surface mb-4 flex items-center justify-between gap-2 px-4 py-3">
         <button onClick={() => moverDia(-1)} className="rounded-lg border border-border p-1.5 hover:bg-secondary" aria-label="Día anterior">

@@ -8,33 +8,33 @@ export const Route = createFileRoute("/_authed/manual")({ component: Manual });
 const PASOS = [
   {
     icon: Building2,
-    titulo: "1. Cree el centro cliente",
+    titulo: "1. Alta del Centro y Usuario Administrador",
     texto:
-      "En Centros y módulos pulse «Nuevo centro». Registre nombre, RIF, ciudad, contacto y el correo del responsable del centro: ese correo es la persona que podrá invitar a su propio equipo.",
-  },
-  {
-    icon: Layers,
-    titulo: "2. Asigne el módulo",
-    texto:
-      "Elija Consultorio Esencial, Clínica Integral u Hospital / Red. El módulo define qué secciones ve el cliente y la mensualidad sugerida; puede cambiarlo cuando quiera y ajustar el monto en el mismo formulario.",
+      "En Clínicas Activas pulsa «Nuevo centro». Registra nombre, RIF, ciudad, especialidades, correo y contraseña inicial del administrador. El módulo elegido (Consultorio $29, Clínica $59 u Hospital $99) incluye 15 días gratis y 2 meses gratis en plan anual.",
   },
   {
     icon: Users2,
-    titulo: "3. Dé acceso a las personas",
+    titulo: "2. Equipo, Permisos y Marca Propia",
     texto:
-      "Con «Acceso» asigne usuarios existentes al centro. El responsable del centro invita a todo su personal desde Equipo del centro, sin límite de usuarios. Cada persona entra con su correo y su propia contraseña.",
+      "Cada clínica configura su logo, tema de fondo, Firma/Sello, MPPS y Colegio de Médicos en «Perfil del Consultorio» y «Ajustes». En «Equipo y accesos» crea usuarios (Médico, Recepción, Enfermería, etc.) con permisos granulares.",
+  },
+  {
+    icon: Layers,
+    titulo: "3. Autoagendamiento 24/7 y Agenda",
+    texto:
+      "En «Agenda» copia el enlace o QR de Autoagendamiento 24/7 (/agendar/<id>). El paciente elige especialidad, médico, fecha y hora, y la cita aparece automáticamente en la agenda del centro.",
   },
   {
     icon: ShieldCheck,
-    titulo: "4. Controle el estado",
+    titulo: "4. Consulta CIE-10, Órdenes PDF con QR y Portal",
     texto:
-      "Prueba para demostraciones, Activo para clientes al día y Suspendido para cortar el acceso sin borrar información. Suspender no elimina pacientes, consultas ni documentos.",
+      "En «Consultas» usa el desplegable CIE-10 adaptado a cualquier especialidad. Al guardar, se genera la orden con QR verificable (/verificar/<id>/<tipo>), descarga en PDF, impresión y envío por WhatsApp o Correo. El paciente también consulta sus récipes en /portal.",
   },
   {
     icon: CreditCard,
-    titulo: "5. Siga la producción",
+    titulo: "5. Finanzas USD/Bs, Vacunas, HCM y Comisiones",
     texto:
-      "En Reportes de producción cada centro ve su actividad por día, semana, mes o año. Como propietario, entre a un centro desde el menú de usuario para revisar su información.",
+      "En «Ingresos y egresos» fija la tasa del día (Bs/USD), registra cobros en dólares o bolívares, controla inventario de vacunas y descartables con lote y vencimiento, precios editables, cartas avales HCM y comisiones médicas.",
   },
 ];
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Check, KeyRound, Trash2, UserPlus, Users2 } from "lucide-react";
+import { Check, KeyRound, Pencil, Trash2, UserPlus, Users2 } from "lucide-react";
 import { eliminarUsuarioPorId } from "@/lib/eliminacion";
 import { base44 } from "@/api/base44Client";
 import PageHeader from "@/components/PageHeader";
@@ -28,6 +28,8 @@ function Equipo() {
   const [error, setError] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [claveTarget, setClaveTarget] = useState(null);
+  const [editPermisosUser, setEditPermisosUser] = useState(null);
+  const [editPermisosList, setEditPermisosList] = useState([]);
 
   const listar = listarEquipoCentro;
   const invitar = invitarUsuarioCentro;
@@ -123,6 +125,29 @@ function Equipo() {
     }
   };
 
+  const abrirEditarPermisos = (m) => {
+    const base = Array.isArray(m.permisos) && m.permisos.length > 0
+      ? m.permisos
+      : permisosPorCargo(m.cargo || "Recepción", centro?.modulo);
+    setEditPermisosUser(m);
+    setEditPermisosList(base);
+  };
+
+  const guardarPermisosMiembro = async () => {
+    if (!editPermisosUser) return;
+    setError("");
+    try {
+      await actualizar({
+        data: { userId: editPermisosUser.id, permisos: editPermisosList, centroId: centro?.id },
+      });
+      setEditPermisosUser(null);
+      setMensaje(`Permisos actualizados para ${editPermisosUser.full_name || editPermisosUser.email}.`);
+      await cargar();
+    } catch (err) {
+      setError(err?.message || "No se pudieron actualizar los permisos.");
+    }
+  };
+
   if (!isLoadingAuth && !cargandoCentro && !centro?.id) {
     return (
       <div className="surface mx-auto max-w-lg p-8 text-center">
@@ -184,6 +209,14 @@ function Equipo() {
                           {m.mpps}
                         </span>
                       )}
+                      {esResponsable && m.role !== "admin" && (
+                        <button
+                          onClick={() => abrirEditarPermisos(m)}
+                          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10"
+                        >
+                          <Pencil className="h-3.5 w-3.5" /> Permisos
+                        </button>
+                      )}
                       <button
                         onClick={() => enviarClave(m)}
                         className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10"
@@ -201,6 +234,48 @@ function Equipo() {
                       )}
                     </div>
                   </div>
+                  <p className="mt-1 text-[10.5px] text-muted-foreground">
+                    {Array.isArray(m.permisos) && m.permisos.length > 0
+                      ? `Permisos: ${m.permisos.map((p) => FEATURES[p] || p).join(", ")}`
+                      : m.cargo === "Administrador" || m.role === "admin"
+                        ? "Acceso completo al módulo del centro"
+                        : "Permisos por defecto del cargo"}
+                  </p>
+                  {editPermisosUser?.id === m.id && (
+                    <div className="mt-2 rounded-lg border border-primary/25 bg-primary/5 p-2.5">
+                      <p className="field-label mb-1.5">Editar permisos de {m.full_name || m.email}</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {delModulo.map((feat) => {
+                          const activo = editPermisosList.includes(feat);
+                          return (
+                            <button
+                              type="button"
+                              key={feat}
+                              onClick={() =>
+                                setEditPermisosList((prev) =>
+                                  prev.includes(feat) ? prev.filter((x) => x !== feat) : [...prev, feat]
+                                )
+                              }
+                              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-medium ${
+                                activo ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground"
+                              }`}
+                            >
+                              {activo && <Check className="h-3 w-3" />}
+                              {FEATURES[feat] || feat}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div className="mt-2 flex justify-end gap-1.5">
+                        <Button type="button" variant="outline" onClick={() => setEditPermisosUser(null)} className="h-7 px-2.5 text-[11px]">
+                          Cancelar
+                        </Button>
+                        <Button type="button" onClick={guardarPermisosMiembro} className="h-7 px-2.5 text-[11px]">
+                          Guardar permisos
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>

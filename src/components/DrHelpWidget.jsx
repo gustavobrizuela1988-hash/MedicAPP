@@ -1,41 +1,99 @@
 import { useState } from "react";
-import { Bot, LifeBuoy, Send, Sparkles, X } from "lucide-react";
+import { ArrowRight, Bot, LifeBuoy, Send, Sparkles, X } from "lucide-react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 
 const PREGUNTAS_RAPIDAS = [
-  "¿Cómo creo una consulta y emito PDF?",
+  "¿Cómo funciona el autoagendamiento 24/7?",
+  "¿Cómo uso el Portal del Paciente?",
+  "¿Cómo emito PDF y verifico el QR?",
+  "¿Cómo registro cobros en USD y Bs?",
   "¿Cómo controlo vacunas e inventario?",
-  "¿Cómo agrego usuarios y permisos?",
-  "¿Cómo personalizo los colores y logo?",
+  "¿Cómo llevo Seguros HCM y Comisiones?",
+  "¿Cómo edito permisos de usuarios?",
+  "¿Cómo personalizo logo, firma y tema?",
 ];
 
 function responderDrHelp(texto, ruta) {
   const q = texto.toLowerCase();
-  if (q.includes("consulta") || q.includes("pdf") || q.includes("orden") || q.includes("diagn")) {
-    return "Para registrar una consulta ve a **Consultas → Nueva consulta**. En el campo de diagnóstico puedes hacer clic en la lista desplegable CIE-10 o escribir tu diagnóstico. Al guardar, se genera la orden automática en **Órdenes y farmacia**, donde puedes **Descargar PDF**, **Imprimir** o enviarla por **WhatsApp / Correo + PDF**.";
+  if (q.includes("autoagendamiento") || q.includes("24/7") || q.includes("cita") || q.includes("agenda")) {
+    return {
+      texto:
+        "En **Agenda de citas**, arriba verás el recuadro de **Autoagendamiento 24/7** con tu enlace único y un botón **Ver QR**. Cuando un paciente entra o escanea el QR, selecciona especialidad, médico, fecha y hora, y la cita aparece automáticamente en tu agenda.",
+      link: { to: "/agenda", label: "Ir a Agenda 24/7" },
+    };
   }
-  if (q.includes("vacuna") || q.includes("inventario") || q.includes("stock") || q.includes("finanza") || q.includes("precio")) {
-    return "En **Ingresos y egresos** tienes 3 pestañas:\n1. **Ingresos y egresos**: registra cualquier monto, cantidad y categoría.\n2. **Inventario, vacunas y descartables**: controla lotes, fechas de vencimiento, stock mínimo y usa **Usar / Colocar** para descontar 1 dosis y registrar el ingreso automático.\n3. **Precios y tratamientos editables**: configura tus tarifas y márgenes por especialidad.";
+  if (q.includes("portal")) {
+    return {
+      texto:
+        "En el **Portal del Paciente** (`/portal`), el paciente ingresa su cédula (ej. `V-18456321`) y puede ver sus próximas citas, su historial de consultas y descargar sus récipes y órdenes en PDF sin saturar a recepción.",
+      link: { to: "/pacientes", label: "Ir a Pacientes / Portal" },
+    };
+  }
+  if (q.includes("qr") || q.includes("pdf") || q.includes("consulta") || q.includes("orden") || q.includes("diagn")) {
+    return {
+      texto:
+        "1. En **Consultas → Nueva consulta** usa la lista desplegable **CIE-10** (adaptada a todas las especialidades).\n2. Al guardar, se crea la orden automática en **Órdenes y farmacia** con **Descargar PDF**, **Imprimir** y **WhatsApp / Correo + PDF**.\n3. Cada documento lleva un **código QR local** que al escanearse abre `/verificar/...` con el documento verificado al instante.",
+      link: { to: "/ordenes", label: "Ir a Órdenes y PDF" },
+    };
+  }
+  if (q.includes("usd") || q.includes("bs") || q.includes("tasa") || q.includes("bcv") || q.includes("cobro")) {
+    return {
+      texto:
+        "En **Ingresos y egresos**, arriba fija la **Tasa del día (Bs/USD)**. Al pulsar **Nuevo movimiento**, elige si cobras en **USD** o **Bs**: el sistema convierte automáticamente y guarda la tasa exacta usada en ese pago.",
+      link: { to: "/finanzas", label: "Ir a Finanzas USD/Bs" },
+    };
+  }
+  if (q.includes("vacuna") || q.includes("inventario") || q.includes("stock") || q.includes("descartable") || q.includes("pediatr")) {
+    return {
+      texto:
+        "En **Ingresos y egresos → Inventario, vacunas y descartables** registras cada vacuna o insumo con **lote, fecha de vencimiento, stock mínimo, costo y precio**. Con el botón **Usar / Colocar** descuentas 1 dosis y registras automáticamente el ingreso.",
+      link: { to: "/finanzas", label: "Ir a Inventario y Vacunas" },
+    };
+  }
+  if (q.includes("hcm") || q.includes("seguro") || q.includes("aval") || q.includes("comision")) {
+    return {
+      texto:
+        "En **Ingresos y egresos → Seguros HCM y Comisiones** registras cartas avales (aseguradora, N° aval, copago y estado) y ves el cálculo automático de **comisiones médicas en USD y Bs** según los ingresos de cada especialista.",
+      link: { to: "/finanzas", label: "Ir a Seguros HCM" },
+    };
   }
   if (q.includes("usuario") || q.includes("permiso") || q.includes("equipo") || q.includes("clave") || q.includes("contraseña")) {
-    return "Ve a **Configuración → Equipo y accesos** para crear usuarios de tu clínica, asignarles cargo (Médico, Recepción, Enfermería, etc.), contraseña inicial y marcar exactamente qué módulos pueden ver. Para cambiar tu propia clave, haz clic en **Cambiar contraseña** al pie del menú izquierdo.";
+    return {
+      texto:
+        "En **Configuración → Equipo y accesos** (o desde el panel del Propietario en **Acceso**) puedes crear usuarios con su contraseña inicial y **editar los permisos** de cualquier miembro en cualquier momento pulsando el botón **Permisos**.",
+      link: { to: "/equipo", label: "Ir a Equipo y Permisos" },
+    };
   }
-  if (q.includes("tema") || q.includes("color") || q.includes("logo") || q.includes("nombre") || q.includes("marca")) {
-    return "En **Ajustes → Identidad de marca** puedes elegir un **tema en 1 clic**, personalizar el color principal y de acento, subir el logo de tu centro y definir el nombre comercial para tus documentos PDF.";
+  if (q.includes("tema") || q.includes("color") || q.includes("logo") || q.includes("firma") || q.includes("sello") || q.includes("mpps")) {
+    return {
+      texto:
+        "En **Perfil del Consultorio** cargas tu logo, firma digital, sello húmedo, RIF, MPPS y Colegio de Médicos para tus PDFs. En **Ajustes → Identidad de marca** eliges tu tema de color y tema de fondo.",
+      link: { to: "/perfil-consultorio", label: "Ir a Perfil del Consultorio" },
+    };
   }
-  if (q.includes("paciente") || q.includes("eliminar") || q.includes("cita") || q.includes("agenda")) {
-    return "En **Pacientes** puedes crear fichas clínicas, ver su historial integral o eliminar un paciente junto con todo su historial desde el ícono de papelera. En **Agenda** gestionas las citas y desde **Recordatorios** envías confirmaciones por WhatsApp.";
+  if (q.includes("whatsapp") || q.includes("bandeja") || q.includes("chat")) {
+    return {
+      texto:
+        "Desde **Bandeja WhatsApp** atiendes a pacientes y representantes con notas internas entre secretaría y doctor, adjuntas PDFs y usas plantillas rápidas. Si conectas Meta WhatsApp Cloud API, los mensajes salen directo desde el servidor.",
+      link: { to: "/whatsapp", label: "Ir a Bandeja WhatsApp" },
+    };
   }
-  if (q.includes("error") || q.includes("falla") || q.includes("soporte") || q.includes("ticket") || q.includes("ayuda")) {
-    return "Si detectas alguna falla técnica o necesitas soporte del propietario, haz clic en el botón **Abrir Ticket de Soporte** aquí abajo y tu reporte llegará directo al panel del propietario.";
+  if (q.includes("error") || q.includes("falla") || q.includes("soporte") || q.includes("ticket")) {
+    return {
+      texto: "Si detectas alguna falla técnica, abre un **Ticket de Soporte** y llegará directo al panel del propietario.",
+      link: { to: "/tickets", label: "Abrir Ticket de Soporte" },
+    };
   }
   const contexto = ruta.includes("finanzas")
-    ? "Estás en **Finanzas e Inventario**. Puedes cambiar entre Movimientos, Inventario/Vacunas y Precios Editables."
-    : ruta.includes("ordenes")
-      ? "Estás en **Órdenes**. Desde aquí puedes descargar el PDF, imprimir o enviar por WhatsApp/Correo."
-      : "Soy **Dr Help**, tu asistente de MedicApp.";
-  return `${contexto} Pregúntame sobre: consultas, diagnósticos CIE-10, órdenes en PDF, vacunas e inventario, usuarios/permisos o personalización de tu clínica.`;
+    ? "Estás en **Finanzas e Inventario**: puedes manejar USD/Bs, vacunas, precios editables y Seguros HCM."
+    : ruta.includes("agenda")
+      ? "Estás en **Agenda**: arriba tienes tu enlace y QR de Autoagendamiento 24/7."
+      : "Soy **Dr Help**, tu asistente inteligente de MedicApp.";
+  return {
+    texto: `${contexto} Toca cualquiera de las preguntas rápidas o pregúntame sobre citas 24/7, QR/PDF, USD/Bs, vacunas, HCM, permisos o WhatsApp.`,
+    link: null,
+  };
 }
 
 export default function DrHelpWidget() {
@@ -45,22 +103,23 @@ export default function DrHelpWidget() {
   const [mensajes, setMensajes] = useState([
     {
       de: "bot",
-      texto: "¡Hola! Soy **Dr Help**, tu asistente inteligente de MedicApp. ¿En qué te puedo ayudar hoy?",
+      texto: "¡Hola! Soy **Dr Help**, tu asistente de MedicApp. ¿En qué te ayudo hoy?",
+      link: null,
     },
   ]);
 
   const enviar = (textoManual) => {
     const txt = (textoManual ?? input).trim();
     if (!txt) return;
-    const respuesta = responderDrHelp(txt, pathname);
-    setMensajes((prev) => [...prev, { de: "user", texto: txt }, { de: "bot", texto: respuesta }]);
+    const resp = responderDrHelp(txt, pathname);
+    setMensajes((prev) => [...prev, { de: "user", texto: txt }, { de: "bot", texto: resp.texto, link: resp.link }]);
     if (!textoManual) setInput("");
   };
 
   return (
     <div className="no-print fixed bottom-5 right-5 z-50 flex flex-col items-end gap-2">
       {abierto && (
-        <div className="flex h-[440px] w-[340px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
+        <div className="flex h-[480px] w-[360px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
           <div className="flex items-center justify-between bg-primary px-4 py-3 text-primary-foreground">
             <div className="flex items-center gap-2">
               <span className="grid h-8 w-8 place-items-center rounded-full bg-white/15">
@@ -68,7 +127,7 @@ export default function DrHelpWidget() {
               </span>
               <div>
                 <p className="text-[13px] font-semibold leading-none">Dr Help · Asistente IA</p>
-                <p className="mt-0.5 text-[10.5px] opacity-85">Guía de uso y soporte MedicApp</p>
+                <p className="mt-0.5 text-[10.5px] opacity-85">Guía interactiva y soporte MedicApp</p>
               </div>
             </div>
             <button
@@ -85,14 +144,25 @@ export default function DrHelpWidget() {
               <div
                 key={i}
                 className={cn(
-                  "max-w-[88%] whitespace-pre-line rounded-xl px-3 py-2 leading-relaxed",
+                  "max-w-[90%] whitespace-pre-line rounded-xl px-3 py-2 leading-relaxed",
                   m.de === "user"
                     ? "ml-auto bg-primary text-primary-foreground"
                     : "bg-secondary/70 text-foreground"
                 )}
               >
-                {m.texto.split("**").map((part, idx) =>
-                  idx % 2 === 1 ? <strong key={idx}>{part}</strong> : part
+                <div>
+                  {m.texto.split("**").map((part, idx) =>
+                    idx % 2 === 1 ? <strong key={idx}>{part}</strong> : part
+                  )}
+                </div>
+                {m.link && (
+                  <Link
+                    to={m.link.to}
+                    onClick={() => setAbierto(false)}
+                    className="mt-2 inline-flex items-center gap-1 rounded-md bg-primary/12 px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/20"
+                  >
+                    {m.link.label} <ArrowRight className="h-3 w-3" />
+                  </Link>
                 )}
               </div>
             ))}

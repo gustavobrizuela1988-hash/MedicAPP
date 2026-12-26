@@ -33,7 +33,7 @@ function Recordatorios() {
     const [proximas, atrasadas, recordatorios, config] = await conReintento(async () => {
       const f = await filtroCentro();
       return Promise.all([
-        base44.entities.Cita.filter({ ...f, fecha_cita: { $in: [hoy, manana] } }, { sort: "hora_cita", limit: 200 }),
+        base44.entities.Cita.filter({ ...f, fecha_cita: { $gte: hoy } }, { sort: "fecha_cita", limit: 200 }),
         base44.entities.Cita.filter({ ...f, fecha_cita: { $in: diasAtras } }, { sort: "-fecha_cita", limit: 200 }),
         base44.entities.Recordatorio.filter(f, { sort: "-created_date", limit: 400 }),
         catalogo.configuracion(),
@@ -54,7 +54,7 @@ function Recordatorios() {
 
   const recDe = (citaId) => recs.find((r) => r.cita_id === citaId);
 
-  const mensajeDe = (cita) =>
+  const mensajeDe = (cita) => {
     const notasLimpias =
       cita.notas && !String(cita.notas).includes("enlace web 24/7") ? `Nota: ${cita.notas}.` : "";
     return renderPlantilla(plantilla, {
@@ -67,6 +67,7 @@ function Recordatorios() {
       NOTAS: notasLimpias,
       TEL_DOCTOR: telCentro,
     });
+  };
 
   const asegurarRecordatorio = async (cita) => {
     const existente = recDe(cita.id);

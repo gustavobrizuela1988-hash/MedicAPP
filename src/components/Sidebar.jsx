@@ -65,6 +65,7 @@ const GRUPOS_SAAS = [
       { to: "/plataforma", label: "Clínicas Activas", icon: Building2 },
       { to: "/saas-ia", label: "IA & Automatizaciones", icon: Sparkles },
       { to: "/plataforma", label: "Facturación / Planes", icon: CreditCard },
+      { to: "/saas-pagos", label: "Cobros y renovaciones", icon: Wallet },
       { to: "/saas-whatsapp", label: "WhatsApp Cloud / QR", icon: MessageCircle },
       { to: "/saas-perfil", label: "Perfil de Empresa SaaS", icon: Building2 },
       { to: "/tickets", label: "Tickets de soporte", icon: LifeBuoy, badgeKey: "tickets" },

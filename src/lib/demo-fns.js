@@ -44,6 +44,7 @@ export async function datosDemo({ data }) {
 
   return {
     centro: {
+      id: centro.id,
       nombre: cfg?.nombre_centro || centro.nombre,
       comercial: cfg?.nombre_comercial || "",
       logo_url: cfg?.logo_url || "",
@@ -55,6 +56,7 @@ export async function datosDemo({ data }) {
       color_primario: cfg?.color_primario || "",
       color_secundario: cfg?.color_secundario || "",
       responsable: cfg?.responsable_nombre || centro.contacto_nombre || "",
+      tasa_bcv: cfg?.tasa_bcv || 52,
     },
     kpis: [
       { label: "Pacientes", value: String(pacientes ?? 0) },

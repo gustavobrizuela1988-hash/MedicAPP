@@ -22,7 +22,34 @@ function VerificarDocumento() {
   useEffect(() => {
     (async () => {
       try {
-        const c = await base44.entities.Consulta.get(consultaId);
+        let c = await base44.entities.Consulta.get(consultaId);
+        if (!c) {
+          const byCode = await base44.entities.Consulta.filter({ id_consulta: consultaId }, { limit: 1 });
+          c = (byCode?.items || [])[0] || null;
+        }
+        if (!c) {
+          const ord = await base44.entities.Orden.get(consultaId);
+          if (ord?.consulta_id) c = await base44.entities.Consulta.get(ord.consulta_id);
+          if (!c && ord) {
+            c = {
+              id: ord.id,
+              id_consulta: ord.id_consulta || ord.id,
+              fecha_consulta: ord.fecha_consulta,
+              paciente_nombre: ord.paciente_nombre,
+              paciente_cedula: ord.paciente_cedula,
+              paciente_alergias: ord.paciente_alergias,
+              medico_nombre: ord.medico_nombre,
+              especialidad: ord.especialidad,
+              diagnostico_cie10: ord.diagnostico_cie10,
+              diagnostico_descripcion: ord.diagnostico_descripcion,
+              plan_terapeutico: ord.plan_terapeutico,
+              indicaciones: ord.indicaciones,
+              examenes_solicitados: ord.examenes_solicitados,
+              dias_reposo: ord.dias_reposo,
+              centro_id: ord.centro_id,
+            };
+          }
+        }
         setConsulta(c);
         if (c?.centro_id) {
           const cfgPage = await base44.entities.Configuracion.filter(

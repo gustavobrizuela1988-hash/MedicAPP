@@ -16,16 +16,21 @@ function SaasPagos() {
   const { user } = useAuth();
   const [centros, setCentros] = useState([]);
   const [pagos, setPagos] = useState([]);
+  const [leads, setLeads] = useState([]);
+  const [editando, setEditando] = useState("");
+  const [filtro, setFiltro] = useState("");
   const [form, setForm] = useState(nuevo);
   const [abierto, setAbierto] = useState("");
   const [error, setError] = useState("");
   const [guardando, setGuardando] = useState(false);
 
   const cargar = async () => {
-    const [c, p] = await Promise.all([
+    const [c, p, l] = await Promise.all([
       base44.entities.Centro.list({ limit: 500 }),
       base44.entities.PagoCliente.list({ sort: "-fecha", limit: 1000 }),
+      base44.entities.LeadMedico.list({ limit: 500 }),
     ]);
+    setLeads(l?.items || []);
     setCentros(c?.items || []);
     setPagos(p?.items || []);
   };
@@ -38,7 +43,48 @@ function SaasPagos() {
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const esVenta = form.tipo !== "Abono";
-  const nombre = (id) => centros.find((c) => c.id === id)?.nombre || "Cliente eliminado";
+  // Clientes: clínicas activas y prospectos del pipeline (con prefijo "lead:").
+  const clientes = [
+    ...centros.map((c) => ({ id: c.id, nombre: c.nombre })),
+    ...leads.map((l) => ({ id: `lead:${l.id}`, nombre: `${l.consultorio || l.nombre} (pipeline)` })),
+  ];
+  const nombre = (id) => clientes.find((c) => c.id === id)?.nombre || "Cliente eliminado";
+
+  const elegirCliente = (e) => {
+    const id = e.target.value;
+    const lead = leads.find((l) => `lead:${l.id}` === id);
+    setForm((f) => ({ ...f, centro_id: id, precio: !editando && lead && f.moneda === "USD" ? String(lead.mrr_estimado || "") : f.precio }));
+  };
+
+  // Un pago recibido mueve el prospecto a "Cerrado/Pago" y activa la clínica en prueba.
+  const conectar = async (id, pagado) => {
+    if (!(pagado > 0)) return;
+    const lead = leads.find((l) => `lead:${l.id}` === id);
+    if (lead && !["Cerrado/Pago", "En Onboarding Técnico"].includes(lead.etapa)) {
+      await base44.entities.LeadMedico.update(lead.id, { etapa: "Cerrado/Pago" });
+    }
+    const centro = centros.find((c) => c.id === id);
+    if (centro?.estado === "Prueba") await base44.entities.Centro.update(centro.id, { estado: "Activo" });
+  };
+
+  const cancelar = () => {
+    setEditando("");
+    setForm(nuevo());
+    setError("");
+  };
+
+  const editar = (p) => {
+    const bs = p.moneda === "Bs";
+    setForm({
+      ...nuevo(),
+      ...Object.fromEntries(Object.keys(nuevo()).map((k) => [k, p[k] ?? ""])),
+      precio: String((bs ? p.precio_bs ?? Number((p.precio * p.tasa).toFixed(2)) : p.precio) || ""),
+      pagado: String((bs ? p.pagado_bs : p.pagado) ?? ""),
+    });
+    setEditando(p.id);
+    setError("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   const guardar = async () => {
     const tasa = Number(form.tasa);
@@ -50,14 +96,17 @@ function SaasPagos() {
     setError("");
     setGuardando(true);
     try {
-      await base44.entities.PagoCliente.create({
+      const datos = {
         ...form,
         precio: esVenta ? aUsd(form.precio) : 0,
         pagado: aUsd(form.pagado || 0),
-        ...(form.moneda === "Bs" ? { tasa, pagado_bs: Number(form.pagado || 0) } : { tasa: "" }),
+        ...(form.moneda === "Bs" ? { tasa, pagado_bs: Number(form.pagado || 0), precio_bs: Number(form.precio || 0) } : { tasa: "" }),
         vence: esVenta ? form.vence : "",
-      });
-      setForm(nuevo());
+      };
+      if (editando) await base44.entities.PagoCliente.update(editando, datos);
+      else await base44.entities.PagoCliente.create(datos);
+      await conectar(datos.centro_id, datos.pagado);
+      cancelar();
       await cargar();
     } catch (e) {
       setError(e.message || "No se pudo guardar.");
@@ -75,7 +124,7 @@ function SaasPagos() {
 
   const hoy = toISODate(new Date());
   const pronto = toISODate(new Date(Date.now() + 15 * 864e5));
-  const resumen = centros
+  const resumen = clientes
     .map((c) => {
       const suyos = pagos.filter((p) => p.centro_id === c.id);
       const saldo = suyos.reduce((t, p) => t + Number(p.precio || 0) - Number(p.pagado || 0), 0);
@@ -100,9 +149,9 @@ function SaasPagos() {
 
       <div className="surface grid gap-3 p-4 sm:grid-cols-3">
         <Field label="Cliente">
-          <Select value={form.centro_id} onChange={set("centro_id")}>
+          <Select value={form.centro_id} onChange={elegirCliente}>
             <option value="">Seleccione…</option>
-            {centros.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+            {clientes.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
           </Select>
         </Field>
         <Field label="Tipo"><Select value={form.tipo} onChange={set("tipo")}>{TIPOS.map((t) => <option key={t}>{t}</option>)}</Select></Field>
@@ -121,25 +170,33 @@ function SaasPagos() {
         <Field label="Referencia"><TextInput value={form.referencia} onChange={set("referencia")} /></Field>
         <Field label="Notas" className="sm:col-span-2"><TextInput value={form.notas} onChange={set("notas")} /></Field>
         {error && <p className="text-[12px] text-destructive sm:col-span-3">{error}</p>}
-        <div className="sm:col-span-3"><Button onClick={guardar} disabled={guardando}>{guardando ? "Guardando…" : "Registrar"}</Button></div>
+        <div className="sm:col-span-3"><Button onClick={guardar} disabled={guardando}>{guardando ? "Guardando…" : editando ? "Guardar cambios" : "Registrar"}</Button>
+          {editando && <button type="button" className="ml-3 text-[12px] font-semibold text-muted-foreground" onClick={cancelar}>Cancelar edición</button>}
+        </div>
       </div>
 
       <div className="surface divide-y divide-border">
         <p className="px-4 py-3 text-[13px] font-semibold">Estado por cliente</p>
         {resumen.length === 0 && <p className="px-4 py-4 text-[12px] text-muted-foreground">Sin registros todavía.</p>}
         {resumen.map((r) => (
-          <div key={r.id} className="flex flex-wrap justify-between gap-2 px-4 py-2.5 text-[12.5px]">
+          <button type="button" key={r.id} onClick={() => setFiltro(r.id)} className="flex w-full flex-wrap justify-between gap-2 px-4 py-2.5 text-left text-[12.5px] hover:bg-secondary">
             <span className="font-semibold">{r.nombre}</span>
             <span className={r.estado === "Vencido" ? "text-destructive" : r.estado === "Por vencer" ? "text-amber-600" : ""}>
               {r.estado}{r.vence && ` · ${fmtFecha(r.vence)}`} · {r.saldo > 0 ? `Debe $${money(r.saldo)}` : r.saldo < 0 ? `A favor $${money(-r.saldo)}` : "Sin deuda"}
             </span>
-          </div>
+          </button>
         ))}
       </div>
 
       <div className="surface divide-y divide-border">
         <p className="px-4 py-3 text-[13px] font-semibold">Historial (toque un registro para ver el detalle)</p>
-        {pagos.map((p) => (
+        {filtro && (
+          <p className="px-4 py-2 text-[12px]">
+            Mostrando: <b>{nombre(filtro)}</b>
+            <button type="button" className="ml-3 font-semibold text-primary" onClick={() => setFiltro("")}>Ver todos</button>
+          </p>
+        )}
+        {pagos.filter((p) => !filtro || p.centro_id === filtro).map((p) => (
           <div key={p.id} className="px-4 py-2.5 text-[12.5px]">
             <button type="button" className="flex w-full justify-between gap-2 text-left" onClick={() => setAbierto(abierto === p.id ? "" : p.id)}>
               <span><b>{nombre(p.centro_id)}</b> · {p.tipo} · {fmtFecha(p.fecha)}</span>
@@ -152,6 +209,7 @@ function SaasPagos() {
                 {p.moneda === "Bs" && <p>Pagado Bs {money(p.pagado_bs)} a tasa {p.tasa}</p>}
                 {p.vence && <p>Vence: {fmtFecha(p.vence)}</p>}
                 <p>Notas: {p.notas || "—"}</p>
+                <button type="button" className="mr-4 font-semibold text-primary" onClick={() => editar(p)}>Editar</button>
                 <button type="button" className="font-semibold text-destructive" onClick={() => eliminar(p.id)}>
                   {abierto === `x${p.id}` ? "Toque otra vez para eliminar" : "Eliminar"}
                 </button>

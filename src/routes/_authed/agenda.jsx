@@ -78,6 +78,9 @@ function Agenda() {
 
   const enviarWhatsApp = async (cita) => {
     const plantilla = config?.plantilla_whatsapp || PLANTILLA_WHATSAPP_DEFAULT;
+    const notasLimpias =
+      cita.notas && !String(cita.notas).includes("enlace web 24/7") ? cita.notas : "";
+    const telDoc = medicos.find((m) => m.id === cita.medico_id)?.telefono || config?.telefono || CENTRO.telefono;
     const mensaje = renderPlantilla(plantilla, {
       PACIENTE: cita.paciente_nombre,
       FECHA: fmtFechaLarga(cita.fecha_cita),
@@ -85,8 +88,8 @@ function Agenda() {
       TIPO: cita.tipo_atencion,
       ESPECIALIDAD: cita.especialidad,
       MEDICO: cita.medico_nombre,
-      NOTAS: cita.notas || "",
-      TEL_DOCTOR: config?.telefono || CENTRO.telefono,
+      NOTAS: notasLimpias,
+      TEL_DOCTOR: telDoc,
     });
     const url = waLink(cita.paciente_telefono, mensaje);
     if (!url) return;

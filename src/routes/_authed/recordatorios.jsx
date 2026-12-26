@@ -55,14 +55,16 @@ function Recordatorios() {
   const recDe = (citaId) => recs.find((r) => r.cita_id === citaId);
 
   const mensajeDe = (cita) =>
-    renderPlantilla(plantilla, {
+    const notasLimpias =
+      cita.notas && !String(cita.notas).includes("enlace web 24/7") ? `Nota: ${cita.notas}.` : "";
+    return renderPlantilla(plantilla, {
       PACIENTE: String(cita.paciente_nombre || "").split(" ")[0],
       FECHA: fmtFecha(cita.fecha_cita),
       HORA: cita.hora_cita || "",
       TIPO: cita.tipo_atencion || "Consulta",
       ESPECIALIDAD: cita.especialidad || "",
       MEDICO: cita.medico_nombre || "",
-      NOTAS: cita.notas ? `Nota: ${cita.notas}` : "",
+      NOTAS: notasLimpias,
       TEL_DOCTOR: telCentro,
     });
 

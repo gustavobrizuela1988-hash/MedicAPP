@@ -140,10 +140,17 @@ export function parseDocumentos(documentos = []) {
 }
 
 export function renderPlantilla(plantilla, variables) {
-  return Object.entries(variables).reduce(
+  let out = Object.entries(variables).reduce(
     (texto, [clave, valor]) => texto.replaceAll(`{${clave}}`, valor || ""),
     plantilla || ""
   );
+  // Si no hay teléfono configurado, evitar dejar "Para confirmar escriba a ." incompleto
+  out = out
+    .replace(/Para confirmar escriba a\s*\.\s*$/i, "Para confirmar su asistencia, responda a este mensaje.")
+    .replace(/Para confirmar escriba a\s*$/i, "Para confirmar su asistencia, responda a este mensaje.")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  return out;
 }
 
 export function waLink(telefono, mensaje) {
@@ -164,4 +171,4 @@ export async function nextCode(entityApi, campo, prefijo, digits = 3) {
   return `${prefijo}-${String(max + 1).padStart(digits, "0")}`;
 }
 
-export const PLANTILLA_WHATSAPP_DEFAULT = `Hola {PACIENTE}, le saluda {MEDICO}. Le recordamos su cita de {ESPECIALIDAD} el {FECHA} a las {HORA} ({TIPO}). {NOTAS} Para confirmar escriba a {TEL_DOCTOR}.`;
+export const PLANTILLA_WHATSAPP_DEFAULT = `Hola {PACIENTE}, le saluda {MEDICO}. Le recordamos su cita de {ESPECIALIDAD} el {FECHA} a las {HORA} ({TIPO}). {NOTAS} Para confirmar su asistencia, responda a este mensaje.`;

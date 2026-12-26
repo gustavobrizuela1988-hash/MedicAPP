@@ -255,7 +255,14 @@ async function readAll(p, entity) {
 export default async function handler(req, res) {
   const dbUrl = getDbUrl();
   if (req.method === "GET") {
-    return res.status(200).json({ ok: true, configured: Boolean(dbUrl) });
+    return res.status(200).json({
+      ok: true,
+      configured: Boolean(dbUrl),
+      env: process.env.VERCEL_ENV || "unknown",
+      hasDatabaseUrl: Boolean(process.env.DATABASE_URL),
+      hasPostgresUrl: Boolean(process.env.POSTGRES_URL),
+      hasPgHost: Boolean(process.env.PGHOST),
+    });
   }
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });

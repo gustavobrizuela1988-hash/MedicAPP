@@ -33,7 +33,7 @@ export const MODULOS = {
     precio_anual: 290,
     dias_prueba: 15,
     limites: { usuarios: 3, whatsapp_mes: 300, ia_mes: 150 },
-    resumen: "15 días gratis · Hasta 3 usuarios por centro, 300 WhatsApp/mes y 150 consultas IA.",
+    resumen: "Un profesional o consultorio pequeño: agenda, historia clínica, equipo y documentos.",
     features: ["panel", "pacientes", "consultas", "agenda", "recordatorios", "equipo", "finanzas", "ajustes"],
   },
   clinica: {
@@ -43,7 +43,7 @@ export const MODULOS = {
     precio_anual: 590,
     dias_prueba: 15,
     limites: { usuarios: 12, whatsapp_mes: 1500, ia_mes: 600 },
-    resumen: "15 días gratis · Hasta 12 usuarios, 1.500 WhatsApp/mes, inventario, HCM y comisiones.",
+    resumen: "Varios médicos y especialidades, farmacia, inventario, presupuestos, HCM y comisiones.",
     features: [
       "panel", "pacientes", "consultas", "agenda", "recordatorios",
       "ordenes", "tratamientos", "medicos", "especialidades", "equipo", "finanzas", "ajustes",
@@ -56,7 +56,7 @@ export const MODULOS = {
     precio_anual: 990,
     dias_prueba: 15,
     limites: { usuarios: 40, whatsapp_mes: 5000, ia_mes: 2000 },
-    resumen: "15 días gratis · Hasta 40 usuarios, 5.000 WhatsApp/mes, reportes ejecutivos y multiárea.",
+    resumen: "Todo lo de Clínica Integral más reportes de producción, multiárea y tablero directivo.",
     features: [
       "panel", "pacientes", "consultas", "agenda", "recordatorios",
       "ordenes", "tratamientos", "medicos", "especialidades", "equipo", "reportes", "finanzas", "ajustes",

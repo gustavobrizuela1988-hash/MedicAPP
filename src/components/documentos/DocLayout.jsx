@@ -16,7 +16,10 @@ export default function DocLayout({ consulta, config, tipo, children }) {
   const acento = config?.color_primario || "#12736b";
   const mostrarQr = config?.mostrar_qr !== false;
   const mostrarAlergias = config?.mostrar_alergias !== false;
-  const qrData = `${consulta.id_consulta} | CI ${consulta.paciente_cedula}`;
+  // El QR abre el documento en la app (requiere iniciar sesión).
+  const qrData = consulta.id
+    ? `${window.location.origin}/documentos/${consulta.id}/${tipo}`
+    : `${consulta.id_consulta}`;
   // El QR se genera en el navegador: los datos del paciente no se envían a terceros.
   const qr = qrcode(0, "M");
   qr.addData(qrData);

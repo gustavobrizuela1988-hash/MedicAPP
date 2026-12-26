@@ -1,0 +1,98 @@
+import { useState } from "react";
+import { Field, Select, TextInput } from "@/components/forms/FormField";
+import { MEDICAMENTOS_PEDIATRICOS, calcularDosis, redondear } from "@/lib/herramientasEspecialidad";
+
+const OTRO = { nombre: "", dosis: "", unidad: "dosis", tomas: "3", concentracion: "", maxDosis: "" };
+
+function edadEnMeses(fecha) {
+  if (!fecha) return null;
+  const n = new Date(`${String(fecha).slice(0, 10)}T00:00:00`);
+  const h = new Date();
+  const m = (h.getFullYear() - n.getFullYear()) * 12 + h.getMonth() - n.getMonth() - (h.getDate() < n.getDate() ? 1 : 0);
+  return Number.isFinite(m) && m >= 0 ? m : null;
+}
+
+export default function DosisEnConsulta({ paciente, peso, onInsertar }) {
+  const [medId, setMedId] = useState("");
+  const [nivel, setNivel] = useState("dosisMin");
+  const [otro, setOtro] = useState(OTRO);
+  const [revisado, setRevisado] = useState("");
+
+  const pesoNum = Number(peso);
+  const edad = edadEnMeses(paciente?.fecha_nacimiento);
+  const alergias = paciente?.alergias_criticas || "";
+  const cambiar = (k) => (e) => setOtro((o) => ({ ...o, [k]: e.target.value }));
+
+  let med = MEDICAMENTOS_PEDIATRICOS.find((m) => m.id === medId);
+  if (medId === "otro") {
+    const d = Number(otro.dosis), c = Number(otro.concentracion), max = Number(otro.maxDosis), t = Number(otro.tomas);
+    med = otro.nombre.trim() && d > 0 && c > 0 && max > 0 && t > 0
+      ? { nombre: otro.nombre.trim(), presentacion: `${c} mg/ml`, concentracion: c, unidad: otro.unidad, dosisMin: d, dosisMax: d, intervalo: 24 / t, intervaloTexto: `cada ${redondear(24 / t)} horas`, maxDosis: max }
+      : null;
+  }
+
+  const pesoValido = pesoNum >= 0.5 && pesoNum <= 120;
+  const elegida = med && { ...med, dosisMin: med[nivel], dosisMax: med[nivel] };
+  const res = elegida && pesoValido ? calcularDosis(elegida, pesoNum, edad) : null;
+  const bloqueado = Boolean(med?.edadMinima && edad !== null && edad < med.edadMinima);
+  const texto = res &&
+    `${med.nombre} (${med.presentacion}): ${redondear(res.mlMax, 2)} ml (${redondear(res.mgMax)} mg) ${med.intervaloTexto}. Peso: ${pesoNum} kg.`;
+  const clave = `${texto}|${alergias}`;
+  const faltaRevisar = Boolean(alergias) && revisado !== clave;
+
+  return (
+    <div className="rounded-xl border border-primary/30 bg-primary/[0.04] p-3 space-y-2">
+      <p className="text-[12px] font-semibold text-primary">Calculadora de dosis pediátrica</p>
+      <Field label="Medicamento">
+        <Select value={medId} onChange={(e) => setMedId(e.target.value)}>
+          <option value="">Seleccione…</option>
+          {MEDICAMENTOS_PEDIATRICOS.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}
+          <option value="otro">Otro medicamento (datos manuales)</option>
+        </Select>
+      </Field>
+      {medId === "otro" && (
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="Nombre" className="col-span-2"><TextInput value={otro.nombre} onChange={cambiar("nombre")} /></Field>
+          <Field label="Dosis (mg/kg)"><TextInput type="number" value={otro.dosis} onChange={cambiar("dosis")} /></Field>
+          <Field label="La dosis es">
+            <Select value={otro.unidad} onChange={cambiar("unidad")}>
+              <option value="dosis">Por toma</option>
+              <option value="dia">Por día</option>
+            </Select>
+          </Field>
+          <Field label="Tomas al día"><TextInput type="number" value={otro.tomas} onChange={cambiar("tomas")} /></Field>
+          <Field label="Concentración (mg/ml)"><TextInput type="number" value={otro.concentracion} onChange={cambiar("concentracion")} /></Field>
+          <Field label="Máximo por toma (mg)"><TextInput type="number" value={otro.maxDosis} onChange={cambiar("maxDosis")} /></Field>
+        </div>
+      )}
+      {med && med.dosisMin !== med.dosisMax && (
+        <Field label="Dosis a usar">
+          <Select value={nivel} onChange={(e) => setNivel(e.target.value)}>
+            <option value="dosisMin">{med.dosisMin} mg/kg (mínima)</option>
+            <option value="dosisMax">{med.dosisMax} mg/kg (máxima)</option>
+          </Select>
+        </Field>
+      )}
+      {!pesoValido && <p className="text-[11px] text-destructive">Registre el peso (0,5 a 120 kg) en Signos vitales.</p>}
+      {edad === null && <p className="text-[11px] text-destructive">Paciente sin fecha de nacimiento: verifique la edad.</p>}
+      {bloqueado && <p className="text-[11px] font-semibold text-destructive">No indicado en menores de {med.edadMinima} meses.</p>}
+      {res && !bloqueado && (
+        <>
+          <p className="text-[12.5px] font-semibold">{texto}</p>
+          {res.alertas.map((a) => <p key={a} className="text-[11px] text-destructive">{a}</p>)}
+          {alergias && (
+            <label className="flex gap-2 text-[11px] text-destructive">
+              <input type="checkbox" checked={!faltaRevisar} onChange={(e) => setRevisado(e.target.checked ? clave : "")} />
+              Alergias registradas: {alergias}. Confirmo que este medicamento es compatible.
+            </label>
+          )}
+          <button type="button" disabled={faltaRevisar} onClick={() => onInsertar(texto)}
+            className="rounded-md bg-primary px-3 py-1.5 text-[11.5px] font-semibold text-primary-foreground disabled:opacity-40">
+            Agregar al récipe
+          </button>
+        </>
+      )}
+      <p className="text-[10px] text-muted-foreground">Verifique la dosis según la indicación y la ficha técnica.</p>
+    </div>
+  );
+}

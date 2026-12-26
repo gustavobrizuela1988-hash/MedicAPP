@@ -8,7 +8,7 @@ export const MEDICAMENTOS_PEDIATRICOS = [
     dosisMin: 10,
     dosisMax: 15,
     intervalo: 6,
-    intervaloTexto: "cada 4 a 6 horas",
+    intervaloTexto: "cada 6 horas",
     maxDosis: 1000,
     maxDiaKg: 75,
     maxDiaMg: 4000,
@@ -22,7 +22,7 @@ export const MEDICAMENTOS_PEDIATRICOS = [
     dosisMin: 5,
     dosisMax: 10,
     intervalo: 8,
-    intervaloTexto: "cada 6 a 8 horas",
+    intervaloTexto: "cada 8 horas",
     maxDosis: 400,
     maxDiaKg: 40,
     edadMinima: 6,
@@ -63,6 +63,7 @@ export const MEDICAMENTOS_PEDIATRICOS = [
     intervalo: 24,
     intervaloTexto: "cada 24 horas",
     maxDiaKg: 10,
+    maxDiaMg: 500,
   },
   {
     id: "prednisolona",
@@ -142,7 +143,13 @@ export function calcularDosis(med, pesoKg, edadMeses) {
 
   const mgMinBruto = med.dosisMin * peso * porToma;
   const mgMaxBruto = med.dosisMax * peso * porToma;
-  const tope = med.maxDosis || null;
+  // El tope por toma también respeta los máximos diarios.
+  const topes = [
+    med.maxDosis,
+    med.maxDiaMg && med.maxDiaMg / tomas,
+    med.maxDiaKg && (med.maxDiaKg * peso) / tomas,
+  ].filter(Boolean);
+  const tope = topes.length ? Math.min(...topes) : null;
 
   const mgMin = tope ? Math.min(mgMinBruto, tope) : mgMinBruto;
   const mgMax = tope ? Math.min(mgMaxBruto, tope) : mgMaxBruto;
@@ -153,14 +160,8 @@ export function calcularDosis(med, pesoKg, edadMeses) {
   if (med.edadMinima && Number(edadMeses) > 0 && Number(edadMeses) < med.edadMinima) {
     alertas.push(`No recomendado en menores de ${med.edadMinima} meses.`);
   }
-  if (med.maxDiaKg && mgDia > med.maxDiaKg * peso + 0.01) {
-    alertas.push(`Supera el tope de ${med.maxDiaKg} mg/kg/día (${redondear(med.maxDiaKg * peso)} mg/día).`);
-  }
-  if (med.maxDiaMg && mgDia > med.maxDiaMg) {
-    alertas.push(`Supera el tope diario de ${med.maxDiaMg} mg.`);
-  }
   if (tope && mgMaxBruto > tope) {
-    alertas.push(`Ajustado a la dosis máxima de ${tope} mg por toma.`);
+    alertas.push(`Ajustado a la dosis máxima de ${redondear(tope)} mg por toma.`);
   }
 
   return {

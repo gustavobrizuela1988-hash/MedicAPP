@@ -1,3 +1,4 @@
+import qrcode from "qrcode-generator";
 import BrandMark from "@/components/BrandMark";
 import { CENTRO, DOC_TIPOS, fmtFecha } from "@/lib/clinica";
 
@@ -16,7 +17,11 @@ export default function DocLayout({ consulta, config, tipo, children }) {
   const mostrarQr = config?.mostrar_qr !== false;
   const mostrarAlergias = config?.mostrar_alergias !== false;
   const qrData = `${consulta.id_consulta} | CI ${consulta.paciente_cedula}`;
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&margin=0&data=${encodeURIComponent(qrData)}`;
+  // El QR se genera en el navegador: los datos del paciente no se envían a terceros.
+  const qr = qrcode(0, "M");
+  qr.addData(qrData);
+  qr.make();
+  const qrUrl = qr.createDataURL(4, 0);
 
   return (
     <div

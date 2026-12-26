@@ -465,6 +465,7 @@ export default function ConsultaForm({ consultaId = null, pacienteId = "" }) {
                   key={form.paciente_id}
                   paciente={paciente}
                   peso={form.peso_kg}
+                  talla={form.talla_cm}
                   onInsertar={(texto) =>
                     setForm((f) => ({ ...f, plan_terapeutico: [f.plan_terapeutico, texto].filter(Boolean).join("\n") }))
                   }

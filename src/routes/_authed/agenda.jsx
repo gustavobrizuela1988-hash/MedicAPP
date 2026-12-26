@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CalendarDays, ChevronLeft, ChevronRight, ExternalLink, Link2, MessageCircle, Plus, QrCode, AlertTriangle } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Download, ExternalLink, Link2, MessageCircle, Plus, QrCode, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { catalogo, conReintento } from "@/lib/catalogo";
@@ -83,6 +83,10 @@ function Agenda() {
     cargarCitas();
   };
 
+  const agendarPath = centroId ? `/agendar/${centroId}` : "/agendar";
+  const agendarUrl =
+    typeof window !== "undefined" ? `${window.location.origin}${agendarPath}` : `https://medicapp-352v.vercel.app${agendarPath}`;
+
   return (
     <div>
       <PageHeader
@@ -93,59 +97,68 @@ function Agenda() {
         <Button
           variant="outline"
           onClick={async () => {
-            const cid = await centroIdActual();
-            if (!cid) return;
-            const url = `${window.location.origin}/agendar/${cid}`;
-            await navigator.clipboard?.writeText(url);
-            toast.success("Enlace de autoagendamiento 24/7 copiado: " + url);
+            await navigator.clipboard?.writeText(agendarUrl);
+            toast.success("Enlace de autoagendamiento 24/7 copiado: " + agendarUrl);
           }}
         >
-          <Link2 className="h-3.5 w-3.5" /> Enlace citas 24/7
+          <Link2 className="h-3.5 w-3.5" /> Copiar enlace citas 24/7
         </Button>
         <Button onClick={() => setFormOpen(true)}>
           <Plus className="h-3.5 w-3.5" /> Nueva cita
         </Button>
       </PageHeader>
 
-      {centroId && (
-        <div className="surface mb-4 flex flex-wrap items-center justify-between gap-3 border-primary/25 bg-primary/5 px-4 py-3">
-          <div className="min-w-0 flex-1">
-            <p className="text-[12.5px] font-semibold text-foreground">
-              Autoagendamiento 24/7 para pacientes (aparece automático en esta agenda)
-            </p>
-            <p className="truncate font-mono text-[11px] text-primary">
-              {typeof window !== "undefined" ? `${window.location.origin}/agendar/${centroId}` : `/agendar/${centroId}`}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setMostrarQrCitas((v) => !v)}
-              className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1.5 text-[11.5px] font-semibold hover:bg-secondary"
-            >
-              <QrCode className="h-3.5 w-3.5 text-primary" /> {mostrarQrCitas ? "Ocultar QR" : "Ver QR"}
-            </button>
-            <a
-              href={`/agendar/${centroId}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1.5 text-[11.5px] font-semibold text-primary-foreground hover:opacity-90"
-            >
-              <ExternalLink className="h-3.5 w-3.5" /> Probar como paciente
-            </a>
-          </div>
-          {mostrarQrCitas && (
-            <div className="mt-2 flex w-full items-center gap-4 border-t border-border/60 pt-3">
-              <div className="rounded-xl border border-border bg-white p-2">
-                <QrLocal value={`${window.location.origin}/agendar/${centroId}`} size={110} />
-              </div>
-              <p className="text-[12px] text-muted-foreground">
-                Imprime o comparte este QR en recepción o Instagram. Cuando el paciente lo escanea, elige especialidad y médico, y la cita cae directo en esta agenda.
-              </p>
-            </div>
-          )}
+      <div className="surface mb-4 flex flex-wrap items-center justify-between gap-3 border-primary/25 bg-primary/5 px-4 py-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-[12.5px] font-semibold text-foreground">
+            Citas 24/7: Autoagendamiento para pacientes (cae directo en esta agenda)
+          </p>
+          <p className="truncate font-mono text-[11px] text-primary">{agendarUrl}</p>
         </div>
-      )}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setMostrarQrCitas((v) => !v)}
+            className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1.5 text-[11.5px] font-semibold hover:bg-secondary"
+          >
+            <QrCode className="h-3.5 w-3.5 text-primary" /> {mostrarQrCitas ? "Ocultar QR" : "Ver QR 24/7"}
+          </button>
+          <a
+            href={agendarPath}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1.5 text-[11.5px] font-semibold text-primary-foreground hover:opacity-90"
+          >
+            <ExternalLink className="h-3.5 w-3.5" /> Probar como paciente
+          </a>
+        </div>
+        {mostrarQrCitas && (
+          <div className="mt-2 flex w-full flex-wrap items-center gap-4 border-t border-border/60 pt-3">
+            <div className="rounded-xl border border-border bg-white p-2">
+              <QrLocal value={agendarUrl} size={140} />
+            </div>
+            <div className="max-w-md space-y-2">
+              <p className="text-[12px] text-muted-foreground">
+                Comparte este código QR en tu consultorio, Instagram o WhatsApp. El paciente lo escanea, elige especialidad, médico, fecha y hora, y la cita se registra automáticamente en esta agenda.
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={async () => {
+                  const QRCode = (await import("qrcode")).default;
+                  const dataUrl = await QRCode.toDataURL(agendarUrl, { width: 400, margin: 2 });
+                  const a = document.createElement("a");
+                  a.href = dataUrl;
+                  a.download = "QR-Citas-24-7-MedicApp.png";
+                  a.click();
+                }}
+              >
+                <Download className="h-3.5 w-3.5" /> Descargar QR (PNG)
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
 
       <div className="surface mb-4 flex items-center justify-between gap-2 px-4 py-3">
         <button onClick={() => moverDia(-1)} className="rounded-lg border border-border p-1.5 hover:bg-secondary" aria-label="Día anterior">

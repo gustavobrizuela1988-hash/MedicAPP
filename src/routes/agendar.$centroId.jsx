@@ -34,12 +34,18 @@ function AgendarPublico() {
   });
 
   useEffect(() => {
-    Promise.all([
-      base44.entities.Centro.get(centroId),
-      base44.entities.Especialidad.filter({ centro_id: centroId }, { sort: "orden", limit: 50 }),
-      base44.entities.Medico.filter({ centro_id: centroId }, { sort: "nombre_completo", limit: 50 }),
-    ])
-      .then(([c, esps, meds]) => {
+    (async () => {
+      try {
+        let c = await base44.entities.Centro.get(centroId);
+        if (!c) {
+          const all = await base44.entities.Centro.list({ limit: 10 });
+          c = (all?.items || []).find((x) => x.estado !== "Suspendido") || (all?.items || [])[0] || null;
+        }
+        const targetId = c?.id || centroId;
+        const [esps, meds] = await Promise.all([
+          base44.entities.Especialidad.filter({ centro_id: targetId }, { sort: "orden", limit: 50 }),
+          base44.entities.Medico.filter({ centro_id: targetId }, { sort: "nombre_completo", limit: 50 }),
+        ]);
         setCentro(c);
         const listEsp = esps?.items || [];
         const listMed = meds?.items || [];
@@ -50,8 +56,10 @@ function AgendarPublico() {
           especialidad: listEsp[0]?.nombre || "Medicina General",
           medico_id: listMed[0]?.id || "",
         }));
-      })
-      .finally(() => setCargando(false));
+      } finally {
+        setCargando(false);
+      }
+    })();
   }, [centroId]);
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));

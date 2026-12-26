@@ -292,15 +292,14 @@ export default function CentroForm({ open, onOpenChange, centro, onSaved }) {
                     <p className="text-[12.5px] font-semibold leading-tight">{plan.nombre}</p>
                     {activo && <Check className="h-3.5 w-3.5 shrink-0 text-primary" />}
                   </div>
-                  <p className="mt-1 text-[11px] font-semibold text-primary">${plan.precio}/mes</p>
+                  <p className="mt-1 text-[11px] font-semibold text-primary">
+                    ${plan.precio}/mes · ${m.precio_anual}/año
+                  </p>
                   <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{plan.resumen}</p>
                   <ul className="mt-2 space-y-0.5">
-                    {m.features.slice(0, 5).map((f) => (
+                    {m.features.map((f) => (
                       <li key={f} className="text-[10.5px] text-muted-foreground">· {FEATURES[f]}</li>
                     ))}
-                    {m.features.length > 5 && (
-                      <li className="text-[10.5px] font-medium text-primary">+{m.features.length - 5} funciones más</li>
-                    )}
                   </ul>
                 </button>
               );

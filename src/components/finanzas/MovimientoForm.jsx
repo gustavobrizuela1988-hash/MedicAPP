@@ -26,16 +26,6 @@ export default function MovimientoForm({ onOpenChange, onSaved, usuario, tasaDia
   const [precioUnitario, setPrecioUnitario] = useState("");
   const [monto, setMonto] = useState("");
   const [metodo, setMetodo] = useState("Efectivo");
-  const [moneda, setMoneda] = useState("USD");
-  const [tasa, setTasa] = useState(() => {
-    // Solo se reutiliza la tasa cargada hoy en este equipo.
-    try {
-      const g = JSON.parse(localStorage.getItem("medicapp_tasa") || "null");
-      return g?.fecha === toISODate(new Date()) ? String(g.tasa) : "";
-    } catch {
-      return "";
-    }
-  });
   const [paciente, setPaciente] = useState("");
   const [medicoNombre, setMedicoNombre] = useState("");
   const [comisionPct, setComisionPct] = useState("50");

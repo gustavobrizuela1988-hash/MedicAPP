@@ -51,6 +51,7 @@ function DemoPage() {
 
   const origin = typeof window !== "undefined" ? window.location.origin : "https://medicapp-352v.vercel.app";
   const agendarUrl = centro.id ? `${origin}/agendar/${centro.id}` : `${origin}/agendar`;
+  const recipeDemoUrl = `${origin}/verificar/demo-recipe/recipe`;
   const portalUrl = `${origin}/portal`;
   const tasa = Number(centro.tasa_bcv || 52);
 
@@ -315,12 +316,20 @@ function DemoPage() {
                     <p className="text-[14px] font-bold text-primary">{centro.nombre}</p>
                     <p className="text-[10.5px] text-muted-foreground">MPPS · Colegio de Médicos · Logo y Marca de Agua</p>
                   </div>
-                  <QrLocal value={agendarUrl} size={64} />
+                  <QrLocal value={recipeDemoUrl} size={84} />
                 </div>
                 <div className="mt-3 space-y-2 text-[12px]">
                   <p><strong>Paciente:</strong> Camila D. (Pediatría) · <strong>CIE-10:</strong> J00 Rinofaringitis aguda</p>
                   <p className="rounded bg-secondary/50 p-2"><strong>Rp.</strong> Acetaminofén jarabe pediátrico — 5 ml cada 6 horas si hay fiebre + Hidratación oral.</p>
                   <p className="text-[10.5px] text-muted-foreground">✓ Firma digitalizada + Sello húmedo + QR privado verificable en cualquier teléfono.</p>
+                  <a
+                    href={recipeDemoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-[11.5px] font-semibold text-primary-foreground"
+                  >
+                    Ver Récipe PDF completo
+                  </a>
                 </div>
               </div>
             </div>

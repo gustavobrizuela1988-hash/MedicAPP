@@ -22,6 +22,36 @@ function VerificarDocumento() {
   useEffect(() => {
     (async () => {
       try {
+        if (consultaId === "demo-recipe") {
+          setConsulta({
+            id: "demo-recipe",
+            id_consulta: "CON-DEMO-001",
+            fecha_consulta: new Date().toISOString().slice(0, 10),
+            paciente_nombre: "Camila D.",
+            paciente_edad: "8 años",
+            paciente_cedula: "V-27.334.810",
+            paciente_alergias: "Polen",
+            especialidad: "Pediatría",
+            medico_nombre: "Dra. Valeria Mendoza",
+            medico_especialidad: "Pediatría y Puericultura",
+            medico_colegiatura: "MPPS 90421",
+            diagnostico_cie10: "J00",
+            diagnostico_descripcion: "Rinofaringitis aguda",
+            plan_terapeutico: "1. Acetaminofén jarabe pediátrico 160mg/5ml — Tomar 5 ml vía oral cada 6 horas si presenta fiebre (>38°C).\n2. Solución salina nasal — 2 atomizaciones en cada fosa nasal cada 8 horas por 5 días.",
+            indicaciones: "Mantener hidratación oral abundante. Signos de alarma: fiebre persistente >72h o dificultad respiratoria.",
+          });
+          setConfig({
+            nombre_centro: "Clínica Demo Salud Integral",
+            rif: "J-40123456-7",
+            telefono: "0414-5550199",
+            correo: "contacto@clinicademo.com",
+            direccion: "Av. Principal de Las Mercedes, Edif. Salud Piso 3",
+            mpps: "MPPS 90421",
+            colegio_estado: "CM Distrito Capital",
+            colegio_num: "CM-24591",
+          });
+          return;
+        }
         let c = await base44.entities.Consulta.get(consultaId);
         if (!c) {
           const byCode = await base44.entities.Consulta.filter({ id_consulta: consultaId }, { limit: 1 });

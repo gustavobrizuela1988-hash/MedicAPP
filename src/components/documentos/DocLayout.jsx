@@ -104,9 +104,20 @@ export default function DocLayout({ consulta, config, tipo, children }) {
             <p style={{ fontWeight: 700 }}>{consulta.medico_nombre || "Médico tratante"}</p>
             <p style={{ color: "#4a6b72" }}>
               {consulta.medico_especialidad || consulta.especialidad}
-              {consulta.medico_colegiatura ? ` · MPPS ${consulta.medico_colegiatura}` : ""}
+              {consulta.medico_colegiatura || config?.mpps ? ` · MPPS ${consulta.medico_colegiatura || config?.mpps}` : ""}
+              {config?.colegio_num ? ` · ${config?.colegio_estado || "CM"} ${config.colegio_num}` : ""}
             </p>
-            <p style={{ marginTop: 16, borderTop: `1px solid ${acento}`, width: 190, paddingTop: 3, fontSize: 8.5, color: "#4a6b72" }}>
+            {(config?.firma_digital_url || config?.sello_url) && (
+              <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 6 }}>
+                {config?.firma_digital_url && (
+                  <img src={config.firma_digital_url} alt="Firma digital" style={{ height: 36, objectFit: "contain" }} />
+                )}
+                {config?.sello_url && (
+                  <img src={config.sello_url} alt="Sello húmedo" style={{ height: 40, objectFit: "contain" }} />
+                )}
+              </div>
+            )}
+            <p style={{ marginTop: 6, borderTop: `1px solid ${acento}`, width: 190, paddingTop: 3, fontSize: 8.5, color: "#4a6b72" }}>
               {config?.firma_sello || "FIRMA Y SELLO"}
             </p>
           </div>

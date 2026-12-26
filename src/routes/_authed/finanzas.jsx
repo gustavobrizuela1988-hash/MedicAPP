@@ -154,6 +154,7 @@ function Finanzas() {
                         {m.area ? ` · ${m.area}` : ""} · {m.metodo_pago || "Efectivo"}
                         {m.paciente_nombre ? ` · ${m.paciente_nombre}` : ""}
                         {m.lote ? ` · Lote ${m.lote}` : ""}
+                        {m.moneda === "Bs" ? ` · Bs ${money(m.monto_bs)} a tasa ${m.tasa}` : ""}
                       </p>
                     </div>
                     <div className="flex items-center gap-3">

@@ -18,6 +18,7 @@ export const Route = createFileRoute("/_authed/agenda")({ component: Agenda });
 function Agenda() {
   const [fecha, setFecha] = useState(toISODate(new Date()));
   const [citas, setCitas] = useState([]);
+  const [citasWeb, setCitasWeb] = useState([]);
   const [pacientes, setPacientes] = useState([]);
   const [medicos, setMedicos] = useState([]);
   const [especialidades, setEspecialidades] = useState([]);
@@ -28,10 +29,21 @@ function Agenda() {
 
   const cargarCitas = async () => {
     const f = await filtroCentro();
-    const page = await conReintento(() =>
-      base44.entities.Cita.filter({ ...f, fecha_cita: fecha }, { sort: "hora_cita", limit: 100 })
-    );
+    const hoy = toISODate(new Date());
+    const [page, webPage] = await Promise.all([
+      conReintento(() =>
+        base44.entities.Cita.filter({ ...f, fecha_cita: fecha }, { sort: "hora_cita", limit: 100 })
+      ),
+      conReintento(() =>
+        base44.entities.Cita.filter({ ...f, fecha_cita: { $gte: hoy } }, { sort: "fecha_cita", limit: 50 })
+      ),
+    ]);
     setCitas(page?.items || []);
+    setCitasWeb(
+      (webPage?.items || []).filter(
+        (c) => (c.origen_web || String(c.notas || "").includes("24/7")) && c.estado_cita === "Programada"
+      )
+    );
   };
 
   useEffect(() => {
@@ -159,6 +171,42 @@ function Agenda() {
           </div>
         )}
       </div>
+
+      {citasWeb.length > 0 && (
+        <div className="surface mb-4 border-amber-500/30 bg-amber-500/5 p-4">
+          <p className="mb-2 text-[12.5px] font-semibold text-amber-900">
+            Solicitudes recibidas por Autoagendamiento 24/7 ({citasWeb.length})
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {citasWeb.map((cw) => (
+              <div key={cw.id} className="flex items-center justify-between gap-2 rounded-xl border border-border bg-card px-3 py-2 text-[12px]">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold">{cw.paciente_nombre}</p>
+                  <p className="truncate text-[11px] text-muted-foreground">
+                    {cw.fecha_cita} · {cw.hora_cita} · {cw.especialidad} ({cw.medico_nombre})
+                  </p>
+                </div>
+                <div className="flex shrink-0 gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setFecha(cw.fecha_cita)}
+                    className="rounded-md border border-border px-2 py-1 text-[10.5px] font-semibold hover:bg-secondary"
+                  >
+                    Ver día
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => cambiarEstado(cw, "Confirmada")}
+                    className="rounded-md bg-primary px-2 py-1 text-[10.5px] font-semibold text-primary-foreground"
+                  >
+                    Confirmar
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="surface mb-4 flex items-center justify-between gap-2 px-4 py-3">
         <button onClick={() => moverDia(-1)} className="rounded-lg border border-border p-1.5 hover:bg-secondary" aria-label="Día anterior">

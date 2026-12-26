@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { Button, Field, Select, TextInput } from "@/components/forms/FormField";
 import { toISODate } from "@/lib/clinica";
-import { horasDisponiblesMedico, medicoTieneEspecialidad } from "@/lib/horarios";
+import { fechasDisponiblesMedico, horasDisponiblesMedico, medicoTieneEspecialidad } from "@/lib/horarios";
 
 export const Route = createFileRoute("/agendar/$centroId")({
   ssr: false,
@@ -17,6 +17,7 @@ function AgendarPublico() {
   const [centro, setCentro] = useState(null);
   const [especialidades, setEspecialidades] = useState([]);
   const [medicos, setMedicos] = useState([]);
+  const [citasExistentes, setCitasExistentes] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [confirmado, setConfirmado] = useState(null);
   const [enviando, setEnviando] = useState(false);
@@ -41,15 +42,17 @@ function AgendarPublico() {
           c = (all?.items || []).find((x) => x.estado !== "Suspendido") || (all?.items || [])[0] || null;
         }
         const targetId = c?.id || centroId;
-        const [esps, meds] = await Promise.all([
+        const [esps, meds, cits] = await Promise.all([
           base44.entities.Especialidad.filter({ centro_id: targetId }, { sort: "orden", limit: 50 }),
           base44.entities.Medico.filter({ centro_id: targetId }, { sort: "nombre_completo", limit: 100 }),
+          base44.entities.Cita.filter({ centro_id: targetId, fecha_cita: { $gte: toISODate(new Date()) } }, { limit: 200 }),
         ]);
         setCentro(c);
         const listEsp = esps?.items || [];
         const listMed = meds?.items || [];
         setEspecialidades(listEsp);
         setMedicos(listMed);
+        setCitasExistentes(cits?.items || []);
         const espInicial = listEsp[0]?.nombre || listMed[0]?.especialidad_principal || "";
         const medInicial = listMed.find((m) => medicoTieneEspecialidad(m, espInicial)) || listMed[0];
         setForm((f) => ({
@@ -72,9 +75,17 @@ function AgendarPublico() {
   }, [medicos, form.especialidad]);
 
   const medicoSeleccionado = medicos.find((m) => m.id === form.medico_id) || null;
-  const { atiendeHoy, horas, diasAtencion, diaNombre } = useMemo(
-    () => horasDisponiblesMedico(medicoSeleccionado, form.fecha_cita),
-    [medicoSeleccionado, form.fecha_cita]
+  const fechasDisp = useMemo(() => fechasDisponiblesMedico(medicoSeleccionado, 30), [medicoSeleccionado]);
+
+  useEffect(() => {
+    if (fechasDisp.length > 0 && !fechasDisp.some((f) => f.iso === form.fecha_cita)) {
+      setForm((f) => ({ ...f, fecha_cita: fechasDisp[0].iso }));
+    }
+  }, [fechasDisp]);
+
+  const { atiendeHoy, horas, diasAtencion } = useMemo(
+    () => horasDisponiblesMedico(medicoSeleccionado, form.fecha_cita, citasExistentes),
+    [medicoSeleccionado, form.fecha_cita, citasExistentes]
   );
 
   useEffect(() => {
@@ -134,6 +145,7 @@ function AgendarPublico() {
         hora_cita: form.hora_cita,
         tipo_atencion: "Consulta",
         estado_cita: "Programada",
+        origen_web: true,
         notas: form.motivo.trim() || "Agendada desde enlace web 24/7",
       });
       setConfirmado(cita);
@@ -197,17 +209,23 @@ function AgendarPublico() {
                   ))}
                 </Select>
               </Field>
-              <Field label="Fecha deseada" hint={diasAtencion.length ? `Atiende: ${diasAtencion.join(", ")}` : undefined}>
-                <TextInput type="date" min={toISODate(new Date())} value={form.fecha_cita} onChange={set("fecha_cita")} required />
+              <Field label="Fecha disponible" hint={diasAtencion.length ? `Días de atención: ${diasAtencion.join(", ")}` : undefined}>
+                <Select value={form.fecha_cita} onChange={set("fecha_cita")} required>
+                  {fechasDisp.map((f) => (
+                    <option key={f.iso} value={f.iso}>
+                      {f.label} ({f.iso})
+                    </option>
+                  ))}
+                </Select>
               </Field>
-              <Field label="Hora disponible">
+              <Field label="Horario de atención">
                 {atiendeHoy && horas.length > 0 ? (
                   <Select value={form.hora_cita} onChange={set("hora_cita")}>
                     {horas.map((h) => <option key={h} value={h}>{h}</option>)}
                   </Select>
                 ) : (
                   <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11.5px] text-amber-800">
-                    No atiende los {diaNombre}. Días: {diasAtencion.join(", ")}
+                    Sin cupos disponibles en esta fecha. Elige otro día.
                   </div>
                 )}
               </Field>

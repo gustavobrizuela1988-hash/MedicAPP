@@ -40,15 +40,41 @@ export function resumenHorarios(bloques = []) {
   return bloques.map((b) => `${String(b.dia || "").slice(0, 3)} ${b.inicio}-${b.fin}`).join(" · ");
 }
 
-export function horasDisponiblesMedico(medico, fechaIso) {
+export function fechasDisponiblesMedico(medico, diasAdelante = 30) {
   const bloques = Array.isArray(medico?.horarios_atencion) ? medico.horarios_atencion : [];
+  const res = [];
+  const hoy = new Date();
+  for (let i = 0; i < diasAdelante; i += 1) {
+    const d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + i);
+    const diaNombre = DIAS_SEMANA[d.getDay()];
+    if (bloques.length > 0 && !bloques.some((b) => b.dia === diaNombre)) continue;
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const label = d.toLocaleDateString("es-VE", {
+      weekday: "short",
+      day: "2-digit",
+      month: "short",
+    });
+    res.push({ iso, label, diaNombre });
+  }
+  return res;
+}
+
+export function horasDisponiblesMedico(medico, fechaIso, citasOcupadas = []) {
+  const bloques = Array.isArray(medico?.horarios_atencion) ? medico.horarios_atencion : [];
+  const ocupadas = new Set(
+    (citasOcupadas || [])
+      .filter((c) => c.fecha_cita === fechaIso && c.estado_cita !== "Cancelada" && (!medico?.id || c.medico_id === medico.id))
+      .map((c) => c.hora_cita)
+  );
+
   if (bloques.length === 0) {
-    return { atiendeHoy: true, horas: HORAS_DEFAULT, diasAtencion: [] };
+    const horas = HORAS_DEFAULT.filter((h) => !ocupadas.has(h));
+    return { atiendeHoy: true, horas, diasAtencion: [] };
   }
 
   const diasAtencion = Array.from(new Set(bloques.map((b) => b.dia).filter(Boolean)));
   if (!fechaIso) {
-    return { atiendeHoy: true, horas: HORAS_DEFAULT, diasAtencion };
+    return { atiendeHoy: true, horas: HORAS_DEFAULT.filter((h) => !ocupadas.has(h)), diasAtencion };
   }
 
   const [y, m, d] = String(fechaIso).split("-").map(Number);
@@ -66,7 +92,8 @@ export function horasDisponiblesMedico(medico, fechaIso) {
     const end = toMinutes(b.fin || "12:00");
     const step = Math.max(10, Number(b.intervalo) || 30);
     for (let cur = start; cur + step <= end; cur += step) {
-      slots.add(toHHMM(cur));
+      const hhmm = toHHMM(cur);
+      if (!ocupadas.has(hhmm)) slots.add(hhmm);
     }
   }
 

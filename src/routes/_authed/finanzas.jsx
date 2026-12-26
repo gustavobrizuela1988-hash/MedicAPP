@@ -8,6 +8,7 @@ import { conCentro, filtroCentro } from "@/lib/centroActual";
 import { useAuth } from "@/lib/AuthContext";
 import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/forms/FormField";
+import DetalleMovimiento from "@/components/finanzas/DetalleMovimiento";
 import MovimientoForm from "@/components/finanzas/MovimientoForm";
 import InventarioTab from "@/components/finanzas/InventarioTab";
 import TarifarioTab from "@/components/finanzas/TarifarioTab";
@@ -190,7 +191,7 @@ function Finanzas() {
                 const esIngreso = m.tipo === "Ingreso";
                 return (
                   <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-                    <div className="min-w-0">
+                    <button type="button" onClick={() => setDetalle(m)} className="min-w-0 flex-1 text-left hover:opacity-70" title="Ver detalle">
                       <p className="text-[13px] font-semibold">
                         {m.concepto || m.categoria}
                         {m.cantidad > 1 ? ` (×${m.cantidad})` : ""}
@@ -202,8 +203,9 @@ function Finanzas() {
                         {m.paciente_nombre ? ` · ${m.paciente_nombre}` : ""}
                         {m.medico_nombre ? ` · ${m.medico_nombre}` : ""}
                         {m.lote ? ` · Lote ${m.lote}` : ""}
+                        {m.moneda === "Bs" ? ` · Bs ${money(m.monto_bs)} a tasa ${m.tasa}` : ""}
                       </p>
-                    </div>
+                    </button>
                     <div className="flex items-center gap-3">
                       <div className="text-right">
                         <span className={cn("block font-heading text-[15px] font-semibold", esIngreso ? "text-emerald-600" : "text-destructive")}>

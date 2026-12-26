@@ -53,6 +53,19 @@
       "type": "string"
     },
     "monto": {
+      "type": "number",
+      "description": "Siempre en USD"
+    },
+    "moneda": {
+      "type": "string",
+      "enum": ["USD", "Bs"],
+      "default": "USD"
+    },
+    "tasa": {
+      "type": "number",
+      "description": "Bs por 1 USD al registrar"
+    },
+    "monto_bs": {
       "type": "number"
     },
     "metodo_pago": {

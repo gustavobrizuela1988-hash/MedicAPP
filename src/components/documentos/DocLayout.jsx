@@ -1,3 +1,4 @@
+import qrcode from "qrcode-generator";
 import BrandMark from "@/components/BrandMark";
 import { QrLocal } from "@/components/ui/qr-local";
 import { CENTRO, DOC_TIPOS, fmtFecha } from "@/lib/clinica";

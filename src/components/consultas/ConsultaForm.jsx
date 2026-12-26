@@ -9,6 +9,7 @@ import { insercionPendiente, limpiarInsercion } from "@/lib/insercionClinica";
 import PageHeader from "@/components/PageHeader";
 import AlergiaBanner from "@/components/AlergiaBanner";
 import SignosVitales from "@/components/consultas/SignosVitales";
+import DosisEnConsulta from "@/components/consultas/DosisEnConsulta";
 import CamposEspecialidad from "@/components/consultas/CamposEspecialidad";
 import Cie10Picker from "@/components/consultas/Cie10Picker";
 import ExamenesSolicitados from "@/components/consultas/ExamenesSolicitados";
@@ -459,6 +460,17 @@ export default function ConsultaForm({ consultaId = null, pacienteId = "" }) {
           <section className="surface p-5">
             <h2 className="mb-3 text-[14px] font-semibold">Plan y órdenes</h2>
             <div className="space-y-3">
+              {/pediatr|neonat/i.test(form.especialidad || "") && (
+                <DosisEnConsulta
+                  key={form.paciente_id}
+                  paciente={paciente}
+                  peso={form.peso_kg}
+                  talla={form.talla_cm}
+                  onInsertar={(texto) =>
+                    setForm((f) => ({ ...f, plan_terapeutico: [f.plan_terapeutico, texto].filter(Boolean).join("\n") }))
+                  }
+                />
+              )}
               <Field label="Plan terapéutico (Rp.)">
                 <TextArea rows={5} value={form.plan_terapeutico} onChange={set("plan_terapeutico")} placeholder="1) …" />
               </Field>

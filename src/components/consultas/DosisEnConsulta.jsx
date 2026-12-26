@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Field, Select, TextInput } from "@/components/forms/FormField";
 import { MEDICAMENTOS_PEDIATRICOS, calcularDosis, redondear } from "@/lib/herramientasEspecialidad";
 
-const OTRO = { nombre: "", dosis: "", unidad: "dosis", tomas: "3", concentracion: "", maxDosis: "" };
+const OTRO = { nombre: "", dosis: "", unidad: "dosis", tomas: "3", mg: "", ml: "", maxDia: "" };
 
 function edadEnMeses(fecha) {
   if (!fecha) return null;
@@ -12,7 +12,7 @@ function edadEnMeses(fecha) {
   return Number.isFinite(m) && m >= 0 ? m : null;
 }
 
-export default function DosisEnConsulta({ paciente, peso, onInsertar }) {
+export default function DosisEnConsulta({ paciente, peso, talla, onInsertar }) {
   const [medId, setMedId] = useState("");
   const [nivel, setNivel] = useState("dosisMin");
   const [otro, setOtro] = useState(OTRO);
@@ -24,14 +24,30 @@ export default function DosisEnConsulta({ paciente, peso, onInsertar }) {
   const cambiar = (k) => (e) => setOtro((o) => ({ ...o, [k]: e.target.value }));
 
   let med = MEDICAMENTOS_PEDIATRICOS.find((m) => m.id === medId);
+  const pesoValido = pesoNum >= 0.5 && pesoNum <= 120;
+  const tallaNum = Number(talla);
+  const tallaValida = tallaNum >= 30 && tallaNum <= 220;
+  // Superficie corporal (Mosteller), solo para dosis en mg/m².
+  const sc = pesoValido && tallaValida ? Math.sqrt((tallaNum * pesoNum) / 3600) : null;
+  const faltan = [];
+
   if (medId === "otro") {
-    const d = Number(otro.dosis), c = Number(otro.concentracion), max = Number(otro.maxDosis), t = Number(otro.tomas);
-    med = otro.nombre.trim() && d > 0 && c > 0 && max > 0 && t > 0
-      ? { nombre: otro.nombre.trim(), presentacion: `${c} mg/ml`, concentracion: c, unidad: otro.unidad, dosisMin: d, dosisMax: d, intervalo: 24 / t, intervaloTexto: `cada ${redondear(24 / t)} horas`, maxDosis: max }
-      : null;
+    const d = Number(otro.dosis), mg = Number(otro.mg), ml = Number(otro.ml), max = Number(otro.maxDia), t = Number(otro.tomas);
+    if (!otro.nombre.trim()) faltan.push("nombre");
+    if (!(d > 0)) faltan.push("dosis indicada");
+    if (!(Number.isInteger(t) && t >= 1 && t <= 24)) faltan.push("tomas al día (1 a 24)");
+    if (!(mg > 0 && ml > 0)) faltan.push("concentración (mg y ml)");
+    if (!(max > 0)) faltan.push("máximo por día");
+    if (otro.unidad === "m2" && !sc) faltan.push("peso y talla válidos");
+    if (!faltan.length && pesoValido) {
+      let porKg = d;
+      if (otro.unidad === "m2") porKg = (d * sc) / pesoNum;
+      if (otro.unidad === "fija") porKg = d / pesoNum;
+      const unidad = otro.unidad === "dosis" ? "dosis" : "dia";
+      med = { nombre: otro.nombre.trim(), presentacion: `${mg} mg / ${ml} ml`, concentracion: mg / ml, unidad, dosisMin: porKg, dosisMax: porKg, intervalo: 24 / t, intervaloTexto: `cada ${redondear(24 / t)} horas`, maxDiaMg: max };
+    }
   }
 
-  const pesoValido = pesoNum >= 0.5 && pesoNum <= 120;
   const elegida = med && { ...med, dosisMin: med[nivel], dosisMax: med[nivel] };
   const res = elegida && pesoValido ? calcularDosis(elegida, pesoNum, edad) : null;
   const bloqueado = Boolean(med?.edadMinima && edad !== null && edad < med.edadMinima);
@@ -53,16 +69,19 @@ export default function DosisEnConsulta({ paciente, peso, onInsertar }) {
       {medId === "otro" && (
         <div className="grid grid-cols-2 gap-2">
           <Field label="Nombre" className="col-span-2"><TextInput value={otro.nombre} onChange={cambiar("nombre")} /></Field>
-          <Field label="Dosis (mg/kg)"><TextInput type="number" value={otro.dosis} onChange={cambiar("dosis")} /></Field>
+          <Field label="Dosis indicada (número)"><TextInput type="number" value={otro.dosis} onChange={cambiar("dosis")} /></Field>
           <Field label="La dosis es">
             <Select value={otro.unidad} onChange={cambiar("unidad")}>
-              <option value="dosis">Por toma</option>
-              <option value="dia">Por día</option>
+              <option value="dosis">mg por kg, en cada toma</option>
+              <option value="dia">mg por kg, al día</option>
+              <option value="m2">mg por m², al día (usa talla)</option>
+              <option value="fija">mg fijos al día (según edad)</option>
             </Select>
           </Field>
           <Field label="Tomas al día"><TextInput type="number" value={otro.tomas} onChange={cambiar("tomas")} /></Field>
-          <Field label="Concentración (mg/ml)"><TextInput type="number" value={otro.concentracion} onChange={cambiar("concentracion")} /></Field>
-          <Field label="Máximo por toma (mg)"><TextInput type="number" value={otro.maxDosis} onChange={cambiar("maxDosis")} /></Field>
+          <Field label="El envase trae (mg)"><TextInput type="number" value={otro.mg} onChange={cambiar("mg")} /></Field>
+          <Field label="En cuántos ml"><TextInput type="number" value={otro.ml} onChange={cambiar("ml")} /></Field>
+          <Field label="Máximo por día (mg)"><TextInput type="number" value={otro.maxDia} onChange={cambiar("maxDia")} /></Field>
         </div>
       )}
       {med && med.dosisMin !== med.dosisMax && (
@@ -74,6 +93,8 @@ export default function DosisEnConsulta({ paciente, peso, onInsertar }) {
         </Field>
       )}
       {!pesoValido && <p className="text-[11px] text-destructive">Registre el peso (0,5 a 120 kg) en Signos vitales.</p>}
+      {faltan.length > 0 && <p className="text-[11px] text-destructive">Falta: {faltan.join(", ")}.</p>}
+      {talla && !tallaValida && <p className="text-[11px] text-destructive">Revise la talla: {talla} cm no es un valor válido.</p>}
       {edad === null && <p className="text-[11px] text-destructive">Paciente sin fecha de nacimiento: verifique la edad.</p>}
       {bloqueado && <p className="text-[11px] font-semibold text-destructive">No indicado en menores de {med.edadMinima} meses.</p>}
       {res && !bloqueado && (

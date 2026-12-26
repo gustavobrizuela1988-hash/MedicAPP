@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button, Field, Select, TextInput } from "@/components/forms/FormField";
 import { base44 } from "@/api/base44Client";
+import { catalogo } from "@/lib/catalogo";
 import { conCentro } from "@/lib/centroActual";
-import { toISODate } from "@/lib/clinica";
+import { money, toISODate } from "@/lib/clinica";
 
 const CATEGORIAS = {
   Ingreso: ["Consulta", "Tratamiento", "Vacunación", "Procedimiento", "Medicamentos", "Laboratorio", "Imágenes", "Otros"],
@@ -13,20 +14,29 @@ const CATEGORIAS = {
 const AREAS = ["General", "Pediatría", "Vacunación", "Enfermería", "Ginecología", "Cardiología", "Odontología", "Laboratorio", "Farmacia"];
 const METODOS = ["Efectivo", "Pago móvil", "Transferencia", "Punto de venta", "Zelle", "Otro"];
 
-export default function MovimientoForm({ onOpenChange, onSaved, usuario }) {
+export default function MovimientoForm({ onOpenChange, onSaved, usuario, tasaDia = 52 }) {
   const [tipo, setTipo] = useState("Ingreso");
   const [categoria, setCategoria] = useState("Consulta");
   const [area, setArea] = useState("General");
   const [fecha, setFecha] = useState(toISODate(new Date()));
   const [concepto, setConcepto] = useState("");
+  const [moneda, setMoneda] = useState("USD");
+  const [tasaCambio, setTasaCambio] = useState(String(tasaDia || 52));
   const [cantidad, setCantidad] = useState("1");
   const [precioUnitario, setPrecioUnitario] = useState("");
   const [monto, setMonto] = useState("");
   const [metodo, setMetodo] = useState("Efectivo");
   const [paciente, setPaciente] = useState("");
+  const [medicoNombre, setMedicoNombre] = useState("");
+  const [comisionPct, setComisionPct] = useState("50");
+  const [medicos, setMedicos] = useState([]);
   const [lote, setLote] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    catalogo.medicos().then(setMedicos).catch(() => {});
+  }, []);
 
   const cambiarTipo = (nuevo) => {
     setTipo(nuevo);
@@ -42,11 +52,14 @@ export default function MovimientoForm({ onOpenChange, onSaved, usuario }) {
   };
 
   const guardar = async () => {
-    const total = parseFloat(monto);
-    if (Number.isNaN(total) || total <= 0) {
+    const bruto = parseFloat(monto);
+    const tasa = parseFloat(tasaCambio) || 1;
+    if (Number.isNaN(bruto) || bruto <= 0) {
       setError("Escriba un monto válido mayor a cero.");
       return;
     }
+    const montoUsd = moneda === "Bs" ? Number((bruto / tasa).toFixed(2)) : bruto;
+    const montoBs = moneda === "Bs" ? bruto : Number((bruto * tasa).toFixed(2));
     setGuardando(true);
     setError("");
     try {
@@ -57,11 +70,16 @@ export default function MovimientoForm({ onOpenChange, onSaved, usuario }) {
           categoria,
           area,
           concepto: concepto.trim() || `${categoria} · ${area}`,
+          moneda,
+          tasa_cambio: tasa,
           cantidad: Number(cantidad) || 1,
-          precio_unitario: Number(precioUnitario) || total,
-          monto: total,
+          precio_unitario: Number(precioUnitario) || bruto,
+          monto: montoUsd,
+          monto_bs: montoBs,
           metodo_pago: metodo,
           paciente_nombre: paciente.trim(),
+          medico_nombre: medicoNombre,
+          comision_pct: Number(comisionPct) || 0,
           lote: lote.trim(),
           usuario_nombre: usuario?.full_name || "",
         })
@@ -106,6 +124,15 @@ export default function MovimientoForm({ onOpenChange, onSaved, usuario }) {
           <Field label="Fecha">
             <TextInput type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
           </Field>
+          <Field label="Moneda de cobro">
+            <Select value={moneda} onChange={(e) => setMoneda(e.target.value)}>
+              <option value="USD">Dólares (USD)</option>
+              <option value="Bs">Bolívares (Bs)</option>
+            </Select>
+          </Field>
+          <Field label="Tasa del día (Bs/USD)">
+            <TextInput type="number" step="any" min="0" value={tasaCambio} onChange={(e) => setTasaCambio(e.target.value)} />
+          </Field>
           <Field label="Cantidad">
             <TextInput
               type="number"
@@ -119,7 +146,7 @@ export default function MovimientoForm({ onOpenChange, onSaved, usuario }) {
               placeholder="1"
             />
           </Field>
-          <Field label="Precio / Costo unitario (USD)">
+          <Field label={`Precio / Costo unitario (${moneda})`}>
             <TextInput
               type="number"
               step="any"
@@ -132,7 +159,17 @@ export default function MovimientoForm({ onOpenChange, onSaved, usuario }) {
               placeholder="0.00"
             />
           </Field>
-          <Field label="Monto total (USD)" className="sm:col-span-2" hint="Se calcula automáticamente o puedes escribir cualquier cantidad exacta.">
+          <Field
+            label={`Monto total (${moneda})`}
+            className="sm:col-span-2"
+            hint={
+              monto && Number(tasaCambio) > 0
+                ? moneda === "Bs"
+                  ? `Equivale a $${money(Number(monto) / Number(tasaCambio))} USD`
+                  : `Equivale a Bs ${money(Number(monto) * Number(tasaCambio))}`
+                : "Se calcula automáticamente o puedes escribir cualquier cantidad exacta."
+            }
+          >
             <TextInput
               type="number"
               step="any"
@@ -159,6 +196,19 @@ export default function MovimientoForm({ onOpenChange, onSaved, usuario }) {
           <Field label={tipo === "Ingreso" ? "Paciente (opcional)" : "Proveedor / Lote (opcional)"}>
             <TextInput value={paciente} onChange={(e) => setPaciente(e.target.value)} placeholder={tipo === "Ingreso" ? "Nombre del paciente" : "Droguería / Proveedor"} />
           </Field>
+          {tipo === "Ingreso" && (
+            <>
+              <Field label="Médico (para comisión)">
+                <Select value={medicoNombre} onChange={(e) => setMedicoNombre(e.target.value)}>
+                  <option value="">Sin asignar</option>
+                  {medicos.map((m) => <option key={m.id} value={m.nombre_completo}>{m.nombre_completo}</option>)}
+                </Select>
+              </Field>
+              <Field label="% Comisión médica">
+                <TextInput type="number" min="0" max="100" value={comisionPct} onChange={(e) => setComisionPct(e.target.value)} />
+              </Field>
+            </>
+          )}
           <Field label="Lote / Referencia (opcional)" className="sm:col-span-2">
             <TextInput value={lote} onChange={(e) => setLote(e.target.value)} placeholder="Ej: LOTE-2026-A" />
           </Field>

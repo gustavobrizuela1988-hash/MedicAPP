@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CalendarDays, ChevronLeft, ChevronRight, MessageCircle, Plus, AlertTriangle } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Link2, MessageCircle, Plus, AlertTriangle } from "lucide-react";
+import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { catalogo, conReintento } from "@/lib/catalogo";
-import { filtroCentro } from "@/lib/centroActual";
+import { centroIdActual, filtroCentro } from "@/lib/centroActual";
 import PageHeader from "@/components/PageHeader";
 import CitaForm from "@/components/agenda/CitaForm";
 import { Button, Select } from "@/components/forms/FormField";
@@ -85,6 +86,18 @@ function Agenda() {
         title="Agenda de citas"
         description="Recordatorios dinámicos por WhatsApp y control del estado de cada cita."
       >
+        <Button
+          variant="outline"
+          onClick={async () => {
+            const cid = await centroIdActual();
+            if (!cid) return;
+            const url = `${window.location.origin}/agendar/${cid}`;
+            await navigator.clipboard?.writeText(url);
+            toast.success("Enlace de autoagendamiento 24/7 copiado: " + url);
+          }}
+        >
+          <Link2 className="h-3.5 w-3.5" /> Enlace citas 24/7
+        </Button>
         <Button onClick={() => setFormOpen(true)}>
           <Plus className="h-3.5 w-3.5" /> Nueva cita
         </Button>

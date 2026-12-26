@@ -170,7 +170,13 @@ function Plataforma() {
             </div>
             <p className="mt-1 text-[11.5px] leading-snug text-muted-foreground">{m.resumen}</p>
             <p className="mt-2 font-heading text-[15px] font-semibold text-primary">
-              ${money(m.precio)}<span className="text-[10.5px] font-medium text-muted-foreground"> /mes</span>
+              ${money(m.precio)}<span className="text-[10.5px] font-medium text-muted-foreground"> /mes por centro</span>
+              <span className="ml-2 rounded-full bg-emerald-500/12 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                ${money(MODULOS[m.codigo]?.precio_anual || m.precio * 10)}/año (2 meses gratis)
+              </span>
+            </p>
+            <p className="mt-1 text-[10.5px] leading-snug text-muted-foreground">
+              15 días gratis · {MODULOS[m.codigo]?.limites?.usuarios} usuarios · {MODULOS[m.codigo]?.limites?.whatsapp_mes} WhatsApp/mes · {MODULOS[m.codigo]?.limites?.ia_mes} IA/mes
             </p>
             <p className="mt-1 text-[10.5px] leading-snug text-muted-foreground">
               {MODULOS[m.codigo].features.length} funciones: {funcionesDe(m.codigo).join(" · ")}

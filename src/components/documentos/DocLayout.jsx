@@ -1,4 +1,5 @@
 import BrandMark from "@/components/BrandMark";
+import { QrLocal } from "@/components/ui/qr-local";
 import { CENTRO, DOC_TIPOS, fmtFecha } from "@/lib/clinica";
 
 const linea = (color) => ({ borderTop: `1px solid ${color}`, opacity: 0.25 });
@@ -16,7 +17,6 @@ export default function DocLayout({ consulta, config, tipo, children }) {
   const mostrarQr = config?.mostrar_qr !== false;
   const mostrarAlergias = config?.mostrar_alergias !== false;
   const qrData = `${consulta.id_consulta} | CI ${consulta.paciente_cedula}`;
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&margin=0&data=${encodeURIComponent(qrData)}`;
 
   return (
     <div
@@ -54,7 +54,7 @@ export default function DocLayout({ consulta, config, tipo, children }) {
           </div>
           {mostrarQr && (
             <div className="text-right">
-              <img src={qrUrl} alt={`QR ${consulta.id_consulta}`} style={{ height: 62, width: 62, marginLeft: "auto" }} />
+              <QrLocal value={qrData} size={62} style={{ marginLeft: "auto" }} />
               <p style={{ fontSize: 7.5, color: "#4a6b72", marginTop: 2 }}>
                 {consulta.id_consulta} · CI {consulta.paciente_cedula}
               </p>

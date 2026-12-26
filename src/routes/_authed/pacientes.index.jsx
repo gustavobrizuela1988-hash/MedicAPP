@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { AlertTriangle, Plus, Search, Trash2, UserRound } from "lucide-react";
+import { AlertTriangle, ExternalLink, Plus, Search, Trash2, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { eliminarPacienteCompleto } from "@/lib/eliminacion";
 import { base44 } from "@/api/base44Client";
@@ -56,6 +56,14 @@ function Pacientes() {
         title="Pacientes"
         description="Correlativo automático, edad calculada y alerta de alergias críticas en cada ficha."
       >
+        <a
+          href="/portal"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-[12px] font-semibold hover:bg-secondary"
+        >
+          <ExternalLink className="h-3.5 w-3.5 text-primary" /> Portal del Paciente
+        </a>
         <Button onClick={() => setFormOpen(true)}>
           <Plus className="h-3.5 w-3.5" /> Nuevo paciente
         </Button>

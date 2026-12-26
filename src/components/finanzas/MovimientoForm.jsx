@@ -23,6 +23,16 @@ export default function MovimientoForm({ onOpenChange, onSaved, usuario }) {
   const [precioUnitario, setPrecioUnitario] = useState("");
   const [monto, setMonto] = useState("");
   const [metodo, setMetodo] = useState("Efectivo");
+  const [moneda, setMoneda] = useState("USD");
+  const [tasa, setTasa] = useState(() => {
+    // Solo se reutiliza la tasa cargada hoy en este equipo.
+    try {
+      const g = JSON.parse(localStorage.getItem("medicapp_tasa") || "null");
+      return g?.fecha === toISODate(new Date()) ? String(g.tasa) : "";
+    } catch {
+      return "";
+    }
+  });
   const [paciente, setPaciente] = useState("");
   const [lote, setLote] = useState("");
   const [guardando, setGuardando] = useState(false);
@@ -47,6 +57,13 @@ export default function MovimientoForm({ onOpenChange, onSaved, usuario }) {
       setError("Escriba un monto válido mayor a cero.");
       return;
     }
+    const tasaNum = parseFloat(tasa);
+    if (moneda === "Bs" && !(tasaNum > 0)) {
+      setError("Escriba la tasa (Bs por 1 USD).");
+      return;
+    }
+    // Los totales se llevan en USD; en bolívares se conserva el monto y la tasa usada.
+    const aUsd = (v) => (moneda === "Bs" ? Number((v / tasaNum).toFixed(2)) : v);
     setGuardando(true);
     setError("");
     try {
@@ -58,14 +75,23 @@ export default function MovimientoForm({ onOpenChange, onSaved, usuario }) {
           area,
           concepto: concepto.trim() || `${categoria} · ${area}`,
           cantidad: Number(cantidad) || 1,
-          precio_unitario: Number(precioUnitario) || total,
-          monto: total,
+          precio_unitario: aUsd(Number(precioUnitario) || total),
+          monto: aUsd(total),
+          moneda,
+          ...(moneda === "Bs" ? { tasa: tasaNum, monto_bs: total } : {}),
           metodo_pago: metodo,
           paciente_nombre: paciente.trim(),
           lote: lote.trim(),
           usuario_nombre: usuario?.full_name || "",
         })
       );
+      if (moneda === "Bs") {
+        try {
+          localStorage.setItem("medicapp_tasa", JSON.stringify({ tasa: tasaNum, fecha: toISODate(new Date()) }));
+        } catch {
+          // Sin almacenamiento: la tasa se escribe cada vez.
+        }
+      }
       onSaved?.();
       onOpenChange(false);
     } catch (err) {
@@ -119,7 +145,18 @@ export default function MovimientoForm({ onOpenChange, onSaved, usuario }) {
               placeholder="1"
             />
           </Field>
-          <Field label="Precio / Costo unitario (USD)">
+          <Field label="Moneda">
+            <Select value={moneda} onChange={(e) => { setMoneda(e.target.value); setMonto(""); setPrecioUnitario(""); }}>
+              <option value="USD">Dólares (USD)</option>
+              <option value="Bs">Bolívares (Bs)</option>
+            </Select>
+          </Field>
+          {moneda === "Bs" && (
+            <Field label="Tasa (Bs por 1 USD)" hint={Number(monto) > 0 && Number(tasa) > 0 ? `Equivale a $${(Number(monto) / Number(tasa)).toFixed(2)}` : "Escriba la tasa del día."}>
+              <TextInput type="number" step="any" min="0" value={tasa} onChange={(e) => setTasa(e.target.value)} />
+            </Field>
+          )}
+          <Field label={`Precio / Costo unitario (${moneda})`}>
             <TextInput
               type="number"
               step="any"
@@ -132,7 +169,7 @@ export default function MovimientoForm({ onOpenChange, onSaved, usuario }) {
               placeholder="0.00"
             />
           </Field>
-          <Field label="Monto total (USD)" className="sm:col-span-2" hint="Se calcula automáticamente o puedes escribir cualquier cantidad exacta.">
+          <Field label={`Monto total (${moneda})`} className="sm:col-span-2" hint="Se calcula automáticamente o puedes escribir cualquier cantidad exacta.">
             <TextInput
               type="number"
               step="any"

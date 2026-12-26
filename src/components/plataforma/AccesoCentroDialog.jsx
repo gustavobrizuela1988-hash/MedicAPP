@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import { Check, KeyRound, Trash2, UserMinus, UserPlus } from "lucide-react";
+import { Check, KeyRound, Pencil, Trash2, UserMinus, UserPlus } from "lucide-react";
 import { eliminarUsuarioPorId } from "@/lib/eliminacion";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button, Field, Select, TextInput } from "@/components/forms/FormField";
 import { PasswordInput } from "@/components/ui/password-input";
 import CambiarClaveDialog from "@/components/auth/CambiarClaveDialog";
 import { base44 } from "@/api/base44Client";
-import { asignarCentroAUsuario, crearUsuarioCentro } from "@/lib/plataforma-fns";
+import { actualizarUsuarioCentro, asignarCentroAUsuario, crearUsuarioCentro } from "@/lib/plataforma-fns";
 import { limpiarCentroCache } from "@/lib/centroActual";
 import { CARGOS, FEATURES, featuresDe, permisosPorCargo } from "@/lib/modulos";
 
@@ -24,6 +24,8 @@ export default function AccesoCentroDialog({ open, onOpenChange, centro }) {
   const [mensaje, setMensaje] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [claveTarget, setClaveTarget] = useState(null);
+  const [editPermisosUser, setEditPermisosUser] = useState(null);
+  const [editPermisosList, setEditPermisosList] = useState([]);
   const asignar = asignarCentroAUsuario;
   const crear = crearUsuarioCentro;
 
@@ -139,6 +141,31 @@ export default function AccesoCentroDialog({ open, onOpenChange, centro }) {
     }
   };
 
+  const abrirEditarPermisos = (u) => {
+    const base = Array.isArray(u.permisos) && u.permisos.length > 0
+      ? u.permisos
+      : permisosPorCargo(u.cargo || "Administrador", centro?.modulo);
+    setEditPermisosUser(u);
+    setEditPermisosList(base);
+  };
+
+  const guardarPermisosUsuario = async () => {
+    if (!editPermisosUser) return;
+    setOcupado(true);
+    try {
+      await actualizarUsuarioCentro({
+        data: { userId: editPermisosUser.id, permisos: editPermisosList, centroId: centro?.id },
+      });
+      setEditPermisosUser(null);
+      await cargar();
+      setMensaje(`Permisos de ${editPermisosUser.full_name || editPermisosUser.email} actualizados.`);
+    } catch (err) {
+      setMensaje(err?.message || "No se pudieron actualizar los permisos.");
+    } finally {
+      setOcupado(false);
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto">
@@ -220,7 +247,13 @@ export default function AccesoCentroDialog({ open, onOpenChange, centro }) {
                         <span className="block truncate text-[12.5px] font-semibold">{u.full_name || u.email}</span>
                         <span className="block truncate text-[11px] text-muted-foreground">{u.email}</span>
                       </span>
-                      <div className="flex shrink-0 items-center gap-1">
+                      <div className="flex shrink-0 flex-wrap items-center gap-1">
+                        <button
+                          onClick={() => abrirEditarPermisos(u)}
+                          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10"
+                        >
+                          <Pencil className="h-3.5 w-3.5" /> Permisos
+                        </button>
                         <button
                           onClick={() => enviarClave(u)}
                           className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-primary hover:bg-primary/10"
@@ -254,7 +287,49 @@ export default function AccesoCentroDialog({ open, onOpenChange, centro }) {
                           {u.mpps}
                         </span>
                       )}
+                      <span className="text-[10.5px] text-muted-foreground">
+                        {Array.isArray(u.permisos) && u.permisos.length > 0
+                          ? `${u.permisos.length} permisos: ${u.permisos.map((p) => FEATURES[p] || p).join(", ")}`
+                          : u.cargo === "Administrador" || u.role === "admin"
+                            ? "Acceso completo al módulo"
+                            : "Permisos por defecto del cargo"}
+                      </span>
                     </p>
+                    {editPermisosUser?.id === u.id && (
+                      <div className="mt-2.5 rounded-lg border border-primary/25 bg-primary/5 p-2.5">
+                        <p className="field-label mb-1.5">Editar permisos de {u.full_name || u.email}</p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {delModulo.map((feat) => {
+                            const activo = editPermisosList.includes(feat);
+                            return (
+                              <button
+                                type="button"
+                                key={feat}
+                                onClick={() =>
+                                  setEditPermisosList((prev) =>
+                                    prev.includes(feat) ? prev.filter((x) => x !== feat) : [...prev, feat]
+                                  )
+                                }
+                                className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-medium ${
+                                  activo ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground"
+                                }`}
+                              >
+                                {activo && <Check className="h-3 w-3" />}
+                                {FEATURES[feat] || feat}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <div className="mt-2 flex justify-end gap-1.5">
+                          <Button type="button" variant="outline" onClick={() => setEditPermisosUser(null)} className="h-7 px-2.5 text-[11px]">
+                            Cancelar
+                          </Button>
+                          <Button type="button" onClick={guardarPermisosUsuario} disabled={ocupado} className="h-7 px-2.5 text-[11px]">
+                            Guardar permisos
+                          </Button>
+                        </div>
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>

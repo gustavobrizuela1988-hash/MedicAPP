@@ -1,17 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { CalendarCheck2, CheckCircle2, Clock, Stethoscope } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { Button, Field, Select, TextInput } from "@/components/forms/FormField";
 import { toISODate } from "@/lib/clinica";
+import { horasDisponiblesMedico, medicoTieneEspecialidad } from "@/lib/horarios";
 
 export const Route = createFileRoute("/agendar/")({
   ssr: false,
   component: AgendarGeneral,
 });
-
-const HORAS = ["08:00", "08:30", "09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "14:00", "14:30", "15:00", "15:30", "16:00", "16:30"];
 
 function AgendarGeneral() {
   const [centros, setCentros] = useState([]);
@@ -22,7 +21,7 @@ function AgendarGeneral() {
   const [confirmado, setConfirmado] = useState(null);
   const [enviando, setEnviando] = useState(false);
   const [form, setForm] = useState({
-    especialidad: "Medicina General",
+    especialidad: "",
     medico_id: "",
     fecha_cita: toISODate(new Date()),
     hora_cita: "09:00",
@@ -47,31 +46,60 @@ function AgendarGeneral() {
     if (!centroId) return;
     Promise.all([
       base44.entities.Especialidad.filter({ centro_id: centroId }, { sort: "orden", limit: 50 }),
-      base44.entities.Medico.filter({ centro_id: centroId }, { sort: "nombre_completo", limit: 50 }),
+      base44.entities.Medico.filter({ centro_id: centroId }, { sort: "nombre_completo", limit: 100 }),
     ]).then(([esps, meds]) => {
       const listEsp = esps?.items || [];
       const listMed = meds?.items || [];
       setEspecialidades(listEsp);
       setMedicos(listMed);
+      const espInicial = listEsp[0]?.nombre || listMed[0]?.especialidad_principal || "";
+      const medInicial = listMed.find((m) => medicoTieneEspecialidad(m, espInicial)) || listMed[0];
       setForm((f) => ({
         ...f,
-        especialidad: listEsp[0]?.nombre || "Medicina General",
-        medico_id: listMed[0]?.id || "",
+        especialidad: espInicial,
+        medico_id: medInicial?.id || "",
       }));
     });
   }, [centroId]);
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
-  const medicosFiltrados = medicos.filter(
-    (m) => !form.especialidad || !m.especialidad_principal || m.especialidad_principal === form.especialidad
+  const listaMedicos = useMemo(() => {
+    if (!form.especialidad) return medicos;
+    const filtrados = medicos.filter((m) => medicoTieneEspecialidad(m, form.especialidad));
+    return filtrados.length > 0 ? filtrados : medicos;
+  }, [medicos, form.especialidad]);
+
+  const medicoSeleccionado = medicos.find((m) => m.id === form.medico_id) || null;
+  const { atiendeHoy, horas, diasAtencion, diaNombre } = useMemo(
+    () => horasDisponiblesMedico(medicoSeleccionado, form.fecha_cita),
+    [medicoSeleccionado, form.fecha_cita]
   );
-  const listaMedicos = medicosFiltrados.length > 0 ? medicosFiltrados : medicos;
+
+  useEffect(() => {
+    if (horas.length > 0 && !horas.includes(form.hora_cita)) {
+      setForm((f) => ({ ...f, hora_cita: horas[0] }));
+    }
+  }, [horas]);
+
+  const cambiarEspecialidad = (nuevaEsp) => {
+    const filtrados = nuevaEsp ? medicos.filter((m) => medicoTieneEspecialidad(m, nuevaEsp)) : medicos;
+    const primero = filtrados[0] || medicos[0];
+    setForm((f) => ({
+      ...f,
+      especialidad: nuevaEsp,
+      medico_id: primero?.id || "",
+    }));
+  };
 
   const enviar = async (e) => {
     e.preventDefault();
     if (!centroId) {
       toast.error("Seleccione un centro médico.");
+      return;
+    }
+    if (!atiendeHoy || horas.length === 0) {
+      toast.error("El médico seleccionado no atiende ese día. Elija otro día disponible.");
       return;
     }
     if (!form.nombre_completo.trim() || !form.cedula.trim() || !form.telefono.trim()) {
@@ -95,16 +123,15 @@ function AgendarGeneral() {
           activo: true,
         });
       }
-      const medico = medicos.find((m) => m.id === form.medico_id);
       const cita = await base44.entities.Cita.create({
         centro_id: centroId,
         paciente_id: paciente.id,
         paciente_nombre: paciente.nombre_completo,
         paciente_telefono: form.telefono.trim(),
         paciente_correo: form.correo.trim(),
-        medico_id: medico?.id || "",
-        medico_nombre: medico?.nombre_completo || "Por asignar",
-        especialidad: form.especialidad,
+        medico_id: medicoSeleccionado?.id || "",
+        medico_nombre: medicoSeleccionado?.nombre_completo || "Por asignar",
+        especialidad: form.especialidad || medicoSeleccionado?.especialidad_principal || "Medicina General",
         fecha_cita: form.fecha_cita,
         hora_cita: form.hora_cita,
         tipo_atencion: "Consulta",
@@ -155,27 +182,34 @@ function AgendarGeneral() {
             </Field>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Especialidad">
-                <Select value={form.especialidad} onChange={set("especialidad")}>
-                  {especialidades.length > 0 ? (
-                    especialidades.map((e) => <option key={e.id} value={e.nombre}>{e.nombre}</option>)
-                  ) : (
-                    <option value="Medicina General">Medicina General</option>
-                  )}
+                <Select value={form.especialidad} onChange={(e) => cambiarEspecialidad(e.target.value)}>
+                  <option value="">Todas las especialidades</option>
+                  {especialidades.map((e) => <option key={e.id} value={e.nombre}>{e.nombre}</option>)}
                 </Select>
               </Field>
-              <Field label="Médico">
+              <Field label="Médico especialista">
                 <Select value={form.medico_id} onChange={set("medico_id")}>
                   <option value="">Cualquier médico disponible</option>
-                  {listaMedicos.map((m) => <option key={m.id} value={m.id}>{m.nombre_completo}</option>)}
+                  {listaMedicos.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.nombre_completo}{m.especialidad_principal ? ` — ${m.especialidad_principal}` : ""}
+                    </option>
+                  ))}
                 </Select>
               </Field>
-              <Field label="Fecha deseada">
+              <Field label="Fecha deseada" hint={diasAtencion.length ? `Atiende: ${diasAtencion.join(", ")}` : undefined}>
                 <TextInput type="date" min={toISODate(new Date())} value={form.fecha_cita} onChange={set("fecha_cita")} required />
               </Field>
-              <Field label="Hora">
-                <Select value={form.hora_cita} onChange={set("hora_cita")}>
-                  {HORAS.map((h) => <option key={h} value={h}>{h}</option>)}
-                </Select>
+              <Field label="Hora disponible">
+                {atiendeHoy && horas.length > 0 ? (
+                  <Select value={form.hora_cita} onChange={set("hora_cita")}>
+                    {horas.map((h) => <option key={h} value={h}>{h}</option>)}
+                  </Select>
+                ) : (
+                  <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11.5px] text-amber-800">
+                    No atiende los {diaNombre}. Días: {diasAtencion.join(", ")}
+                  </div>
+                )}
               </Field>
               <Field label="Nombre completo del paciente" className="sm:col-span-2">
                 <TextInput value={form.nombre_completo} onChange={set("nombre_completo")} placeholder="María Fernanda Rojas" required />
@@ -193,7 +227,7 @@ function AgendarGeneral() {
                 <TextInput value={form.motivo} onChange={set("motivo")} placeholder="Control general / Vacunación" />
               </Field>
             </div>
-            <Button type="submit" disabled={enviando} className="w-full">
+            <Button type="submit" disabled={enviando || !atiendeHoy} className="w-full">
               <Clock className="h-4 w-4" /> {enviando ? "Confirmando…" : "Confirmar cita"}
             </Button>
           </form>

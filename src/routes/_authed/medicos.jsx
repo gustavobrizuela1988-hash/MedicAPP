@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Pencil, Plus, Stethoscope } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { filtroCentro } from "@/lib/centroActual";
 import PageHeader from "@/components/PageHeader";
 import MedicoForm from "@/components/medicos/MedicoForm";
 import { Button } from "@/components/forms/FormField";
@@ -16,9 +17,10 @@ function Medicos() {
   const [editar, setEditar] = useState(null);
 
   const cargar = async () => {
+    const f = await filtroCentro();
     const [m, e] = await Promise.all([
-      base44.entities.Medico.list({ sort: "nombre_completo", limit: 100 }),
-      base44.entities.Especialidad.list({ sort: "orden", limit: 100 }),
+      base44.entities.Medico.filter(f, { sort: "nombre_completo", limit: 100 }),
+      base44.entities.Especialidad.filter(f, { sort: "orden", limit: 100 }),
     ]);
     setMedicos(m?.items || []);
     setEspecialidades(e?.items || []);

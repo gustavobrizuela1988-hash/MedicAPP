@@ -16,7 +16,10 @@ export default function DocLayout({ consulta, config, tipo, children }) {
   const acento = config?.color_primario || "#12736b";
   const mostrarQr = config?.mostrar_qr !== false;
   const mostrarAlergias = config?.mostrar_alergias !== false;
-  const qrData = `${consulta.id_consulta} | CI ${consulta.paciente_cedula}`;
+  const origin = typeof window !== "undefined" ? window.location.origin : "https://medicapp-353v.vercel.app";
+  const qrData = consulta?.id
+    ? `${origin}/verificar/${consulta.id}/${tipo || "recipe"}`
+    : `${consulta.id_consulta} | CI ${consulta.paciente_cedula}`;
 
   return (
     <div

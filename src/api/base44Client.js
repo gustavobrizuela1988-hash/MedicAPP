@@ -5,7 +5,29 @@ const SEED_KEY = "medicapp_local_seeded_v2";
 const isBrowser = typeof window !== "undefined" && typeof window.localStorage !== "undefined";
 const memoryStore = new Map();
 
+const MIGRATED_KEY = "medicapp_cloud_migrated_v1";
 let cloudProbePromise = null;
+let migrationPromise = null;
+
+async function migrateLocalToCloudOnce() {
+  if (!isBrowser) return;
+  try {
+    if (window.localStorage.getItem(MIGRATED_KEY)) return;
+    window.localStorage.setItem(MIGRATED_KEY, "1");
+    const keys = Object.keys(window.localStorage).filter((k) => k.startsWith(STORAGE_PREFIX));
+    for (const key of keys) {
+      const entity = key.slice(STORAGE_PREFIX.length);
+      const raw = window.localStorage.getItem(key);
+      const rows = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(rows) && rows.length > 0) {
+        await callCloud({ action: "bulkCreate", entity, items: rows });
+      }
+    }
+  } catch {
+    // Ignore migration errors
+  }
+}
+
 async function isCloudEnabled() {
   if (!isBrowser) return false;
   if (!cloudProbePromise) {
@@ -14,7 +36,11 @@ async function isCloudEnabled() {
       .then((d) => Boolean(d?.configured))
       .catch(() => false);
   }
-  return cloudProbePromise;
+  const enabled = await cloudProbePromise;
+  if (enabled && !migrationPromise) {
+    migrationPromise = migrateLocalToCloudOnce();
+  }
+  return enabled;
 }
 
 async function callCloud(payload) {

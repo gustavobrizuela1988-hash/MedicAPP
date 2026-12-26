@@ -1,21 +1,26 @@
 import { Pool } from "pg";
 import { randomUUID } from "node:crypto";
 
-const DB_URL =
-  process.env.DATABASE_URL ||
-  process.env.POSTGRES_URL ||
-  process.env.POSTGRES_PRISMA_URL ||
-  "";
+function getDbUrl() {
+  return (
+    process.env.DATABASE_URL ||
+    process.env.POSTGRES_URL ||
+    process.env.POSTGRES_PRISMA_URL ||
+    process.env.POSTGRES_URL_NON_POOLING ||
+    ""
+  );
+}
 
 let pool = null;
 let initialized = false;
 
 function getPool() {
-  if (!DB_URL) return null;
+  const dbUrl = getDbUrl();
+  if (!dbUrl) return null;
   if (!pool) {
     pool = new Pool({
-      connectionString: DB_URL,
-      ssl: DB_URL.includes("localhost") || DB_URL.includes("127.0.0.1") ? false : { rejectUnauthorized: false },
+      connectionString: dbUrl,
+      ssl: dbUrl.includes("localhost") || dbUrl.includes("127.0.0.1") ? false : { rejectUnauthorized: false },
       max: 5,
     });
   }
@@ -248,8 +253,9 @@ async function readAll(p, entity) {
 }
 
 export default async function handler(req, res) {
+  const dbUrl = getDbUrl();
   if (req.method === "GET") {
-    return res.status(200).json({ ok: true, configured: Boolean(DB_URL) });
+    return res.status(200).json({ ok: true, configured: Boolean(dbUrl) });
   }
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
